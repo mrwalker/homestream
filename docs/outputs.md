@@ -114,7 +114,8 @@ doesn't allow third-party screensavers, so it runs as an app.
 ## echo-show
 
 An Echo Show turns through the stream when someone says "Alexa, open family hub skill", with two
-photos between cards by default, and fetches a fresh stream after each pass. It's the
+photos between cards by default: a card every 12 seconds, round and round, and a tap moves
+on. Its cards are the ones it opened with; open the skill again for fresh ones. It's the
 family's own Alexa skill, left in development so it never goes through certification, and
 its endpoint is the hub itself (`/api/alexa`). Alexa can't sign in to Cloudflare Access, so
 that path bypasses Access and the Worker checks Amazon's signature and the skill's id (the

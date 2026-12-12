@@ -12,8 +12,9 @@
  *                                         when it drew the card. Links last a day.
  *
  * Opening the skill draws the stream (output "echo-show") as an APL pager of glance
- * cards. The pager turns itself and wraps round; once a pass it asks the Worker for a
- * fresh stream (a UserEvent), so the screen stays current while it stays up.
+ * cards. The pager turns itself and wraps round. Its cards are the ones it opened with:
+ * a real Show never asks for fresh ones (the simulator's refresh, a UserEvent, still
+ * redraws).
  *
  * Worker secrets:
  *   ALEXA_SKILL_ID — the skill's id (amzn1.ask.skill.…), from the Alexa developer console
@@ -165,10 +166,10 @@ const supportsApl = envelope => !!envelope?.context?.System?.device?.supportedIn
 
 /**
  * The APL document: one page per card, each its photo (or the member's color)
- * under the headline, detail line and emoji. The pager turns every `dwell`
- * seconds and, after the last card, asks for a fresh stream.
+ * under the headline, detail line and emoji. It shows one card at a time and a
+ * tick moves to the next every `dwellMs`, round and round; a tap moves on too.
  */
-export function aplDocument({ idleTimeout = DEFAULT_IDLE_MS, modern = false } = {}) {
+export function aplDocument({ idleTimeout = DEFAULT_IDLE_MS, modern = false, dwellMs = 12000 } = {}) {
   const small = "@viewportProfile == @hubRoundSmall || @viewportProfile == @hubLandscapeSmall";
   const text = {
     type: "Container",
@@ -229,16 +230,7 @@ export function aplDocument({ idleTimeout = DEFAULT_IDLE_MS, modern = false } = 
       caption,
     ],
   };
-  const turning = {
-    type: "Parallel",
-    commands: [
-      { type: "AutoPage", componentId: "cards", count: 100000, duration: "${stream.dwellMs}" },
-      { type: "Sequential", repeatCount: 10000, commands: [
-        { type: "Idle", delay: "${stream.passMs}" },
-        { type: "SendEvent", arguments: ["refresh"] },
-      ] },
-    ],
-  };
+  const next = { type: "SetValue", componentId: "cards", property: "i", value: "${(i + 1) % stream.cards.length}" };
   return {
     type: "APL",
     // Older Shows won't draw a document newer than they support: they get 1.4, which has
@@ -249,20 +241,38 @@ export function aplDocument({ idleTimeout = DEFAULT_IDLE_MS, modern = false } = 
     theme: "dark",
     mainTemplate: {
       parameters: ["stream"],
+      // One card at a time, card number `i`; a tick, or a tap, moves to the next. No pager:
+      // a touch, a swipe or the screen sleeping cancels a turning command (AutoPage) for
+      // good, and ticks run in fast mode, which ignores SetPage. Setting a value works in
+      // fast mode, and ticks keep coming for as long as the document is up (APL 1.4).
       items: [{
-        type: "Pager", id: "cards", width: "100vw", height: "100vh", navigation: "wrap",
-        data: "${stream.cards}", items: [page],
+        type: "TouchWrapper", id: "cards", width: "100vw", height: "100vh",
+        bind: [{ name: "i", type: "number", value: 0 }],
+        handleTick: [{ minimumDelay: dwellMs, commands: [next] }],
+        onPress: [next],
+        item: forCardI(page),
       }],
     },
-    // Turning and refreshing run side by side. The pager wraps, so one AutoPage turns it
-    // for as long as the screen is up. A real Show drops the request for a fresh stream
-    // (the simulator doesn't), and a failed SendEvent ends the commands around it: on
-    // its own, it can't stop the cards. A Show that does send it gets fresh cards.
-    onMount: [turning],
-    // A Show that sleeps its screen pauses the document, and wakes it with the cards
-    // stopped on whatever was showing: start them turning again (APL 2022.1 and later).
-    ...(modern ? { onDisplayStateChange: [{ ...turning, when: "${event.displayState == 'foreground'}" }] } : {}),
+    // Nothing asks for a fresh stream: a real Show never sent that request, and Shows left
+    // the skill at the end of a pass, when the document sent it.
   };
+}
+
+/**
+ * The page, drawn from card `i`: every binding reads `stream.cards[i]`, and each `when`
+ * becomes `display`, because APL checks `when` once, when it draws the component, and
+ * `display` follows `i` as it changes.
+ */
+function forCardI(node) {
+  if (Array.isArray(node)) return node.map(forCardI);
+  if (typeof node === "string") return node.replace(/\bdata\./g, "stream.cards[i].");
+  if (!node || typeof node !== "object") return node;
+  const out = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (k === "when") out.display = `\${(${forCardI(v).slice(2, -1)}) ? 'normal' : 'none'}`;
+    else out[k] = forCardI(v);
+  }
+  return out;
 }
 
 /** The stream's cards as the document draws them: glance, and nothing private. */
@@ -315,8 +325,8 @@ async function render(envelope, ctx, { say = null } = {}) {
     directives: [{
       type: "Alexa.Presentation.APL.RenderDocument",
       token: "hub",
-      document: aplDocument({ idleTimeout: ctx.idleTimeout, modern: aplYear(envelope) >= 2023 }),
-      datasources: { stream: { cards, dwellMs: dwell * 1000, passMs: dwell * 1000 * cards.length, title: stream.title } },
+      document: aplDocument({ idleTimeout: ctx.idleTimeout, modern: aplYear(envelope) >= 2023, dwellMs: dwell * 1000 }),
+      datasources: { stream: { cards, dwellMs: dwell * 1000, title: stream.title } },
     }],
     attributes: { renderedAt: new Date(ctx.now).toISOString() },
   });

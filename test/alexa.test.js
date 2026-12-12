@@ -110,15 +110,20 @@ test("opening the skill draws the echo-show stream as glance cards, photos by si
   assert.equal(ds.cards[0].color, "#db2777");
   assert.equal(ds.cards[1].color, "#111111", "a photo's card is dark under its photo, never a bright member color");
   assert.match(ds.cards[1].image, /^https:\/\/hub\.example\.com\/api\/alexa\/image\/photos%3Aabc\?exp=\d+&sig=/);
-  // Turning never waits on the refresh: the pager wraps under one AutoPage, and the
-  // refresh runs beside it.
-  const [turn, refresh] = render.document.onMount[0].commands;
-  assert.equal(render.document.onMount[0].type, "Parallel");
-  assert.equal(render.document.mainTemplate.items[0].navigation, "wrap");
-  assert.equal(turn.type, "AutoPage");
-  assert.ok(turn.count > 1000);
-  assert.deepEqual(refresh.commands.map(c => c.type), ["Idle", "SendEvent"]);
-  assert.equal(ds.passMs, 16000, "a pass is every card's dwell");
+  // A tick moves to the next card by setting a value, which works in fast mode; no
+  // long-running command that a touch or a sleeping screen could cancel.
+  const cards = render.document.mainTemplate.items[0];
+  const next = { type: "SetValue", componentId: "cards", property: "i", value: "${(i + 1) % stream.cards.length}" };
+  assert.deepEqual(cards.bind, [{ name: "i", type: "number", value: 0 }]);
+  assert.deepEqual(cards.handleTick, [{ minimumDelay: 8000, commands: [next] }]);
+  assert.deepEqual(cards.onPress, [next]);
+  const drawn = JSON.stringify(cards.item);
+  assert.match(drawn, /stream\.cards\[i\]\.headline/);
+  assert.doesNotMatch(drawn, /\bdata\./, "every binding reads card i");
+  assert.doesNotMatch(drawn, /"when"/, "when is checked once; display follows i");
+  assert.match(drawn, /"display":"\$\{\(stream\.cards\[i\]\.headline\) \? 'normal' : 'none'\}"/);
+  assert.doesNotMatch(JSON.stringify(render.document), /AutoPage|SetPage|Pager|SendEvent/);
+  assert.doesNotMatch(JSON.stringify(render.document), /SendEvent/);
 
   // The photo link works without signing in; a changed one doesn't.
   const img = new URL(ds.cards[1].image);
@@ -140,10 +145,7 @@ test("a Show draws the newest document it can: the gradient from APL 2023, else 
   assert.equal((await doc("2026.2")).version, "2023.3");
   assert.equal((await doc("1.4")).version, "1.4");
   assert.ok(!JSON.stringify(await doc("1.4")).includes('"background"'), "no gradient for an older Show");
-  const wake = (await doc("2026.2")).onDisplayStateChange[0];
-  assert.equal(wake.when, "${event.displayState == 'foreground'}", "a Show waking its screen starts the cards turning again");
-  assert.equal(wake.commands[0].type, "AutoPage");
-  assert.equal((await doc("1.4")).onDisplayStateChange, undefined);
+  assert.ok((await doc("1.4")).mainTemplate.items[0].handleTick, "an older Show moves on by tick too");
 });
 
 test("a refused request never reaches the stream", { skip: NO_OPENSSL }, async () => {
