@@ -5,6 +5,14 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.33.2: the Echo Show keeps turning
+
+**The Echo Show keeps turning through the cards** instead of stalling on one after a while
+or after someone touched it. It moves to the next card on a timer that a touch or the
+screen sleeping can't stop, and a tap moves on. It no longer asks for a fresh stream after
+each pass, which real Shows never sent and some left the skill over; open the skill again
+for fresh cards.
+
 ## v2.33.1: jobs that survive a Node upgrade
 
 **The assistant's jobs and `./hub` wrappers run Node by its stable path** (such as

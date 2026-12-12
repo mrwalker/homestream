@@ -63,7 +63,11 @@ Open questions for the design:
   for the 30-minute idle timeout and longer (35 to 68 minutes on an Echo Show 8), ending only
   when someone leaves; real Shows never send the skill a request while it turns, so its cards
   stay as they were when it opened; the Echo Spot reports no screen and reads the rundown
-  like the speakers; Alexa+ opens the skill only when the phrase ends in "skill".
+  like the speakers; Alexa+ opens the skill only when the phrase ends in "skill". A Show
+  never ends a session itself: each lasts until the skill is opened again, overnight if
+  need be, whatever the screen shows. A touch, the screen sleeping, or the Show itself
+  cancels a turning command (`AutoPage`) for good, so the cards move on by a tick that sets
+  which card is showing.
 
 Activities, planned before v3 (filling a practice's missing address, phone number or
 link, and asking when the hub can't), is part of v3.0: the assistant writes what it finds

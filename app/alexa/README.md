@@ -120,17 +120,19 @@ each other account a beta tester:
 ## The spike: how long does the screen stay up?
 
 The document asks the Show to keep it up for 30 minutes (`settings.idleTimeout`), keeps the
-session open without the microphone, and after each pass through the cards it asks the hub
-for a fresh stream. Whether a Show honors any of that is what we don't know.
+session open without the microphone, and turns a card on a timer, round and round. It doesn't ask
+for fresh cards: the Shows tried never sent that request, and some left the skill at the end
+of a pass when the document sent it. Reopen the skill to get today's cards.
 
 With `npx wrangler tail` running, open the skill on each Show and leave it. For each model,
 note:
 
-- **How long it stays up.** The tail logs every refresh as `Alexa: Alexa.Presentation.APL.UserEvent,
-  Ns after the last draw`. When the Show gives up, a `SessionEndedRequest` follows, often
-  with a reason.
-- **Whether refreshes keep it up.** If refreshes carry on past the first idle timeout, the
-  screen can stay up for as long as someone wants it.
+- **How long it stays up.** Time it. When the Show gives up, the tail may log a
+  `SessionEndedRequest` with a reason, though a Show can also leave without one. Opening
+  the skill again on a Show that still has it ends the old session with `USER_INITIATED`,
+  `Ns after the last draw`.
+- **Whether it survives the screen sleeping.** Let the screen sleep, wake it, and see
+  whether the cards are still turning.
 - **A shorter timeout.** Add `?idle=<ms>` to the endpoint URL to ask for less (say
   `?idle=120000`), save, and open the skill again. It shows whether the Show caps the
   timeout or ignores it.
