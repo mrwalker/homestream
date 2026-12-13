@@ -147,6 +147,16 @@ like dots and boxes or Go is fine. A published game under its own name (or renam
 its look and board) isn't, and neither is a game built on someone else's characters. Give a
 classic with a trademarked name its generic one: Reversi, not the brand.
 
+## Adding a house guide
+
+A guide is an entry in [`app/worker/house/guides.js`](../app/worker/house/guides.js): its
+questions (with a default only where a guess is safe and common), its routines, where to find
+the system and what trouble looks like, and where the intervals come from. The comment at the
+top of the file has the shape. `test/house.test.js` checks every guide is well formed; add a
+test for any rule that depends on an answer. Changing what an existing guide plans? Bump
+`GUIDES_VERSION` in `app/worker/house/house.js`, so every system is re-planned. See
+[houses.md](houses.md).
+
 ## The hub page and trip apps
 
 - Plain HTML, CSS, and JS, with no build step.

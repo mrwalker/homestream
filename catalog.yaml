@@ -222,6 +222,12 @@ outputs:
     summary: Pets, the house, chores, trips and rooms, edited from a phone.
     docs: docs/outputs.md#household
     status: core
+  - id: house-app
+    name: House app
+    kind: app
+    summary: Each house's record, and the upkeep built-in guides plan from it.
+    docs: docs/houses.md
+    status: core
   - id: game-apps
     name: Game apps
     kind: app

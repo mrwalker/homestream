@@ -5,6 +5,26 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.34.0: the house app
+
+**A house app at `/house/`** keeps each house's record and plans its upkeep. Record each
+system (heating and cooling, the water heater, the softener, the well, the septic, the
+smoke alarms and more), the parts to buy again, measurements, rooms, people, notes, and
+what went wrong and how it was fixed. **Built-in guides turn the record into routine
+tasks**: a 1-inch filter monthly and a 4-inch one every six months, descaling a tankless
+heater, testing the alarms, cleaning the gutters each spring and fall. An unanswered
+question with a safe guess is assumed and marked, so a wrong guess shows and one tap fixes
+it. One without a guess says what it would unlock: "Answer type to unlock up to 6". The
+tasks are ordinary house tasks, so every screen shows them on the house's card. A task
+edited on `/household/` is left alone by its guide.
+
+**Projects**: one-off jobs that can wait on another ("Repaint the porch" waits on "Replace the
+rotten boards"), and that come round again with one tap when done ("Again in 2 years?").
+Screens skip a project that's waiting. Private facts, such as a gate code, are shown only
+to adults and never on a screen.
+
+The hub page has a **House** button, and a house's card opens its page in the app. The
+database migrates itself. See [docs/houses.md](docs/houses.md).
 ## v2.33.3: every photo whole, on every screen
 
 **No screen crops a card's photo any more.** Escape-room pictures, movie posters, trip

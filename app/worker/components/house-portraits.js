@@ -38,7 +38,8 @@ export async function cards(ctx) {
     return {
       id: cardId,
       title,
-      url: `${ctx.hubUrl}household/#house`,
+      // A house opens in the house app (app/public/house/); tasks with no house, on /household/.
+      url: place.id ? `${ctx.hubUrl}house/#place/${encodeURIComponent(place.id)}` : `${ctx.hubUrl}household/#house`,
       glance: {
         headline: place.name,
         detail: firstDetail(next) ?? "Nothing due soon",

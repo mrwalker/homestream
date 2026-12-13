@@ -259,7 +259,7 @@ const tripApps = (Array.isArray(hub.tripApps) ? hub.tripApps : []).map((t, i) =>
   const at = `hub.tripApps[${i}]`;
   if (typeof t?.trip !== "string") fail("family.yaml", `${at}.trip`, "required (the trip's id: on /household/ › Trips, or in trips.yaml)");
   if (!/^\/[a-z0-9-]+\/$/.test(t?.path ?? "")) fail("family.yaml", `${at}.path`, `expected "/<dir>/", got ${JSON.stringify(t?.path)}`);
-  if (["/trip-app/", "/api/", "/household/", "/grocery/", "/play/", "/icons/"].includes(t?.path)) fail("family.yaml", `${at}.path`, `${t.path} is reserved by the hub`);
+  if (["/trip-app/", "/api/", "/household/", "/grocery/", "/play/", "/house/", "/icons/"].includes(t?.path)) fail("family.yaml", `${at}.path`, `${t.path} is reserved by the hub`);
   if (!ID_RE.test(t?.appId ?? "")) fail("family.yaml", `${at}.appId`, "expected a lowercase id");
   else if (t.appId.length > 40) fail("family.yaml", `${at}.appId`, "longer than 40 characters");
   const extra = strings(t?.guests);
@@ -460,6 +460,7 @@ if (existsSync(join(root, "public"))) cpSync(join(root, "public"), SITE, { recur
 writeHomeScreen();
 writeGroceryApp();
 writePlayApp();
+writeHouseApp();
 console.log(`Hub site: hub page + ${tripApps.length} trip apps → .generated/site/`);
 
 /**
@@ -521,6 +522,32 @@ function writePlayApp() {
   }, null, 2) + "\n");
   const sw = join(dir, "sw.js");
   if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, "utf8").replace('"hub-play-v0"', `"hub-play-v${Date.now()}"`));
+}
+
+/**
+ * The house app (/house/, docs/houses.md): the same for every family, like the grocery
+ * app. Its manifest gives it its own home-screen icon; its service worker's cache is
+ * named for this build.
+ */
+function writeHouseApp() {
+  const dir = join(SITE, "house");
+  if (!existsSync(join(dir, "index.html"))) return;
+  writeFileSync(join(dir, "manifest.webmanifest"), JSON.stringify({
+    name: "House",
+    short_name: "House",
+    start_url: "/house/",
+    scope: "/house/",
+    display: "standalone",
+    background_color: "#0c0e0d",
+    theme_color: "#0c0e0d",
+    icons: [
+      { src: "/house/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/house/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/house/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  }, null, 2) + "\n");
+  const sw = join(dir, "sw.js");
+  if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, "utf8").replace('"hub-house-v0"', `"hub-house-v${Date.now()}"`));
 }
 
 /**

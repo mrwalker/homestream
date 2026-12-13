@@ -15,7 +15,7 @@ a wall tablet, phones, the Mac menu bar, and the TV (Roku or Samsung).
 
 These are the made-up Rivera family, the example every new hub starts from.
 
-![How it works: twelve inputs (Google Calendar, an iCloud album, trips and trip apps, the grocery list, household records, escape rooms, movies, games, notes, Apple Reminders, Strava) flow into your hub Worker, which syncs them, has Claude plan the week, and composes one stream of sixteen kinds of card for five screens, four apps and two pushes](docs/images/how-it-works.svg)
+![How it works: thirteen inputs (Google Calendar, an iCloud album, trips and trip apps, the grocery list, household records, escape rooms, movies, games, notes, Apple Reminders, Strava, Bird Buddy) flow into your hub Worker, which syncs them, has Claude plan the week, and composes one stream of fifteen kinds of card for six screens, five apps and two pushes](docs/images/how-it-works.svg)
 
 Everything in the picture is listed in [catalog.yaml](catalog.yaml), which the picture is drawn from.
 
@@ -110,6 +110,7 @@ calendars, deploy the hub, schedule the pipeline, and add screens.
 | [Workspace](docs/workspace.md) | `family.yaml` and the rest of your workspace, field by field |
 | [Trip apps](docs/trip-apps.md) | Offline trip companions with quests and a leaderboard |
 | [Grocery app](docs/grocery-app.md) | The shared grocery list on a phone, for shopping offline |
+| [House app](docs/houses.md) | Each house's record, and the upkeep built-in guides keep from it |
 | [Wall tablet](docs/wall-tablet.md) | Kiosk setup and the Google sign-in fix |
 | [Contributing](docs/contributing.md) | Add an input, a component, or an output |
 | [Repository structure](docs/structure.md) | Where things live in this repo |

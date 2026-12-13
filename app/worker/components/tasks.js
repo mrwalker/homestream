@@ -53,7 +53,8 @@ export function taskNote(ctx, task) {
 export function upcoming(ctx, tasks, area, belongs) {
   const kinds = AREAS[area].kinds;
   return tasks
-    .filter(t => t.area === area && belongs(t) && whenOf(t) && inView(ctx, t))
+    // A task waiting on another (a project blocked by a fix) isn't next yet.
+    .filter(t => t.area === area && belongs(t) && whenOf(t) && !t.blocked && inView(ctx, t))
     .map(t => ({ t, days: daysBetween(ctx.today, whenOf(t)) }))
     .sort((a, b) => a.days - b.days)
     .slice(0, 3)

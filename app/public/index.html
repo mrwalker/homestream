@@ -1359,6 +1359,7 @@
       <span class="hub-meta" id="generated-at"></span>
       <a class="hub-link" id="ask-link" href="#ask">Ask</a>
       <a class="hub-link" id="play-link" href="/play/">Games</a>
+      <a class="hub-link" id="house-link" href="/house/">House</a>
       <a class="hub-link" id="household-link" href="/household/">Household</a>
       <button class="theme-toggle" id="theme-toggle">Light</button>
     </div>
@@ -1522,6 +1523,7 @@ if (HUB_CONFIG.demo) {
 if (HUB_CONFIG.household) {
   document.getElementById("household-link").classList.add("shown");
   document.getElementById("play-link").classList.add("shown");
+  document.getElementById("house-link").classList.add("shown");
 }
 if (HUB_CONFIG.assistant) {
   const ask = document.getElementById("ask-link");
