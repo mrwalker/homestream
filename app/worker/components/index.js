@@ -6,6 +6,7 @@ import * as plan from "./plan.js";
 import * as chores from "./chores.js";
 import * as petPortraits from "./pet-portraits.js";
 import * as housePortraits from "./house-portraits.js";
+import * as vehicles from "./vehicles.js";
 import * as photos from "./photos.js";
 import * as trips from "./trips.js";
 import * as pastTrips from "./past-trips.js";
@@ -16,7 +17,7 @@ import * as games from "./games.js";
 import * as workouts from "./workouts.js";
 import * as birds from "./birds.js";
 
-export const COMPONENTS = [today, week, plan, chores, petPortraits, housePortraits, photos, trips, pastTrips, grocery, escapeRooms, movies, games, workouts, birds];
+export const COMPONENTS = [today, week, plan, chores, petPortraits, housePortraits, vehicles, photos, trips, pastTrips, grocery, escapeRooms, movies, games, workouts, birds];
 export const COMPONENT_IDS = COMPONENTS.map(c => c.id);
 export const byId = Object.fromEntries(COMPONENTS.map(c => [c.id, c]));
 

@@ -20,6 +20,7 @@ GET /api/stream?view=family
 | `chores` | 1 for the family, 1 for a kid in their view, and 1 for the new rotation on the week's first day | Whose chores are done today, and what's next; a kid's own chores; who has which job this week | Household records |
 | `pet-portraits` | 1 per pet | The pet over its photo, with its age and its next tasks: a shot, a pill, grooming, a vet visit | Household records |
 | `house-portraits` | 1 per place (house), and 1 "Home" for tasks with no place when there are several places or none | The house over its photo, with its next tasks: a service visit, maintenance, a fix | Household records |
+| `vehicles` | 1 per vehicle with something due within its lead days, or overdue | The vehicle and its next tasks: an oil change, a tire rotation, the registration | Household records (the [vehicles app](vehicles.md)) |
 | `photos` | 1 per photo | A photo from the family album | iCloud album |
 | `trips` | 1 per upcoming or active trip | Countdown (or "Day 2 of 5"), the trip's photo, leaderboard, today's schedule | The hub's trips, trip apps |
 | `past-trips` | 1 per past trip | Where and when, highlights, final standings | The hub's trips, trip apps |
@@ -200,6 +201,7 @@ to draw it more richly over time.
 | `chores` | `type` (`day` or `week`), `day`, `week`, `jobs[]` each with `id`, `name`, `emoji`, `member`; `people[]`, each with `id`, `name`, `color`, `jobs[]`, and `chores[]`, each with `id`, `title`, `job`, `cadence`, `time`, `timeKind`, `status` (`todo`, `late`, `done`, `missed`), `doneAt`, `count` |
 | `pet-portraits` | `pet`: `id`, `name`, `species`, `age`. `photo`: `url`, `width`, `height`, or `null`. `next[]`: up to three of its tasks in the member's view, soonest first, each with `title`, `kind`, `emoji`, `when` (`"Now"` for a stay that's on), `date`, `overdue`, `soon` (overdue, or within the task's lead days: the glance leads with the first such task), and `note` (`"not booked yet"`, the time, the provider, or when a stay ends; or `null`) |
 | `house-portraits` | `place`: `id` (`null` on the "Home" card), `name`, `address`. `photo` and `next[]` as `pet-portraits` |
+| `vehicles` | `vehicle`: `id`, `label`, `guide` (`car`, `utv`, `mower`, `small-engine`). `next[]` as `pet-portraits`, without the monthly mileage reminder |
 | `grocery` | `items[]`, each with `id`, `name`, `quantity`, `store`, `section`, `addedBy`, `done` |
 | `escape-rooms` | `record`: `escaped`, `total`. `room`: `id`, `venue`, `room`, `city`, `date`, `solved`, `escapeTime`, `who[]`, `url`, `image` (the room's picture, or `null`) |
 | `movies` | `movie`: `id`, `title`, `kind` (`movie` or `show`), `releaseDate`, `where` (`theaters` or a streaming service), `format`, `blurb`, `url`, `image` (its poster, or `null`), `want[]`, `seen[]`, `who[]` (the same as `want[]`) |

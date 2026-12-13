@@ -1,9 +1,11 @@
 /*
- * The house app (docs/houses.md). One page, routed by the hash:
- *   #                  the houses, and what's coming up across them
- *   #place/<id>        a house: its upkeep, systems, projects, record and history
- *   #system/<id>       a system: its guide's questions, what it keeps, its list and notes
- *   #add/<placeId>     pick a guide for a new system
+ * The house app and the vehicles app (docs/houses.md, docs/vehicles.md): one script, two
+ * pages. /vehicles/ says <body data-area="vehicles">. One page, routed by the hash:
+ *   House                                     Vehicles
+ *   #                  the houses              #                  the vehicles
+ *   #place/<id>        a house                 #vehicle/<id>      a vehicle: its mileage, upkeep,
+ *   #system/<id>       a system                                   facts and projects
+ *   #add/<placeId>     pick a guide            #add-vehicle       pick what kind
  * Everything comes from GET /api/household/house, and every change answers with it
  * again (app/worker/house/house.js). Plain JS for old WebViews: no modules, no build.
  */
@@ -11,7 +13,9 @@
   "use strict";
 
   var API = "/api/household";
-  var CACHE_KEY = "house-app:last";
+  var VEH = document.body.getAttribute("data-area") === "vehicles";
+  var AREA = VEH ? "vehicles" : "house";
+  var CACHE_KEY = VEH ? "vehicles-app:last" : "house-app:last";
   var state = null;
   var $main = document.getElementById("main");
   var $sheet = document.getElementById("sheet");
@@ -92,15 +96,28 @@
     if (!t.repeatEvery) return "";
     return "every " + (t.repeatEvery === 1 ? t.repeatUnit : t.repeatEvery + " " + t.repeatUnit + "s");
   }
+  /** A guide's task's schedule as its guide says it: "every 7,500 miles or a year". */
+  function scheduleOf(t) {
+    var o = t.ruleId ? ownerOf(t) : null;
+    var r = o && o.review ? find(o.review.routines, t.ruleId) : null;
+    return r && r.schedule && /miles/.test(r.schedule) ? r.schedule : "";
+  }
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
   // ─── Lookups ──────────────────────────────────────────────────────────────────
 
   var guideOf = function (id) { return find(state.guides, id); };
+  // This app's guides: the house's, or the vehicles'. (A snapshot from before v2.35 has no areas: all the house's.)
+  var myGuides = function () { return state.guides.filter(function (g) { return (g.area || "house") === AREA; }); };
   var systemName = function (s) { var g = guideOf(s.guide); return s.label || (g ? g.name : s.guide); };
+  var vehicles = function () { return (state.vehicles || []).filter(function (v) { return !v.archived; }); };
+  // What a guide's task belongs to: a house's system or a vehicle.
+  var ownerOf = function (t) { return t.systemId ? find(state.systems, t.systemId) || find(state.vehicles || [], t.systemId) : null; };
+  var mine = function (t) { return (t.area || "house") === AREA; };
   var openTasks = function (placeId) {
-    return state.tasks.filter(function (t) { return !t.archived && (!placeId || t.placeId === placeId); });
+    return state.tasks.filter(function (t) { return !t.archived && mine(t) && (!placeId || t.placeId === placeId); });
   };
+  var miles = function (n) { return Number(n).toLocaleString("en-US"); };
   var dated = function (list) {
     return list.filter(function (t) { return t.dueDate; }).sort(function (a, b) { return a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0; });
   };
@@ -113,11 +130,16 @@
     var who = document.getElementById("who");
     who.textContent = state.viewer ? state.viewer.name || state.viewer.id : "";
     if (!state.enabled) {
-      $main.innerHTML = '<h1>House</h1><p class="muted">Household records aren\'t set up on this hub yet (it needs its HUB_DB database). See docs/getting-started.md.</p>';
+      $main.innerHTML = "<h1>" + (VEH ? "Vehicles" : "House") + '</h1><p class="muted">Household records aren\'t set up on this hub yet (it needs its HUB_DB database). See docs/getting-started.md.</p>';
       return;
     }
     var h = (location.hash || "").replace(/^#/, "").split("/");
     var page = h[0], id = decodeURIComponent(h[1] || "");
+    if (VEH) {
+      if (page === "vehicle" && find(state.vehicles || [], id)) return renderVehicle(find(state.vehicles, id));
+      if (page === "add-vehicle") return renderAddVehicle();
+      return renderGarage();
+    }
     if (page === "place" && find(state.places, id)) return renderPlace(find(state.places, id));
     if (page === "system" && find(state.systems, id)) return renderSystem(find(state.systems, id));
     if (page === "add" && find(state.places, id)) return renderAdd(find(state.places, id));
@@ -126,19 +148,21 @@
 
   function taskRow(t, opts) {
     opts = opts || {};
-    var sys = t.systemId ? find(state.systems, t.systemId) : null;
+    var sys = ownerOf(t);
     var place = opts.showPlace && t.placeId ? find(state.places, t.placeId) : null;
     var sub = [];
     if (place) sub.push(place.name);
     if (opts.showSystem && sys && !t.ruleId) sub.push(systemName(sys));
+    if (opts.showOwner && sys) sub.push(systemName(sys));
     if (t.blocked) { var b = find(state.tasks, t.blockedBy); sub.push("waiting on " + (b ? b.title : "another task")); }
-    else if (t.repeatEvery) sub.push(everyLabel(t));
+    else if (t.repeatEvery) sub.push(scheduleOf(t) || everyLabel(t));
     if (t.assignee) sub.push(memberName(t.assignee));
     var cls = t.blocked ? "waiting" : dueClass(t.dueDate);
     return '<div class="row ' + cls + '" data-act="task" data-id="' + esc(t.id) + '">' +
       '<div class="main"><b>' + esc(t.title) + "</b>" + (sub.length ? "<span>" + esc(sub.join(" · ")) + "</span>" : "") + "</div>" +
       '<div class="side">' + esc(dueLabel(t.dueDate)) + "</div>" +
-      (can() && !t.blocked ? '<button class="done" data-act="done" data-id="' + esc(t.id) + '">Done</button>' : "") + "</div>";
+      (can() && !t.blocked ? (t.ruleId === "mileage" ? '<button class="done" data-act="note-miles" data-id="' + esc(t.systemId) + '">Enter</button>'
+        : '<button class="done" data-act="done" data-id="' + esc(t.id) + '">Done</button>') : "") + "</div>";
   }
 
   function placeLine(p) {
@@ -151,9 +175,10 @@
   function renderHome() {
     var places = state.places.filter(function (p) { return !p.archived; });
     var html = "<h1>House</h1>";
+    var cross = '<p class="small muted" style="margin-top:28px"><a href="/vehicles/">Vehicles and equipment →</a></p>';
     if (!places.length) {
       html += '<p class="muted">Start with a house: its name, and where it is.</p>' +
-        (can() ? '<button class="btn go" data-act="edit-place">Add a house</button>' : "");
+        (can() ? '<button class="btn go" data-act="edit-place">Add a house</button>' : "") + cross;
       $main.innerHTML = html;
       return;
     }
@@ -167,7 +192,7 @@
         '<div class="line">' + placeLine(p) + "</div>" +
         (next ? '<div class="line">Next: ' + esc(next.title) + " · " + esc(dueLabel(next.dueDate)) + "</div>" : "") + "</a>";
     }).join("");
-    $main.innerHTML = html;
+    $main.innerHTML = html + cross;
   }
 
   var RECORD = [
@@ -184,7 +209,7 @@
     var upkeep = dated(tasks.filter(function (t) { return t.ruleId || t.kind === "maintenance" || t.kind === "service"; }))
       .filter(function (t) { return daysFrom(state.today, t.dueDate) <= 60; });
     var projects = tasks.filter(function (t) { return t.kind === "project" || t.kind === "fix"; });
-    var finished = state.tasks.filter(function (t) { return t.archived && t.placeId === p.id && (t.kind === "project" || t.kind === "fix") && t.lastDone; });
+    var finished = state.tasks.filter(function (t) { return t.archived && mine(t) && t.placeId === p.id && (t.kind === "project" || t.kind === "fix") && t.lastDone; });
 
     var html = '<a class="back" href="#">← Houses</a><h1>' + esc(p.name) + "</h1>" +
       (p.address ? '<div class="muted">' + esc(p.address) + "</div>" : "");
@@ -259,7 +284,7 @@
   function renderSystem(s) {
     var g = guideOf(s.guide);
     var p = find(state.places, s.placeId);
-    draft = { id: s.id, placeId: s.placeId, guide: s.guide, label: s.label || "", facts: JSON.parse(JSON.stringify(s.facts || {})), extra: JSON.parse(JSON.stringify(s.extra || [])), notes: s.notes || "" };
+    draft = { id: s.id, placeId: s.placeId, guide: s.guide, label: s.label || "", facts: JSON.parse(JSON.stringify(s.facts || {})), extra: JSON.parse(JSON.stringify(s.extra || [])), jobs: JSON.parse(JSON.stringify(s.jobs || {})), notes: s.notes || "" };
     var html = '<a class="back" href="#place/' + encodeURIComponent(s.placeId) + '">← ' + esc(p ? p.name : "House") + "</a>" +
       '<h1><span class="icon">' + esc(g.icon || "") + "</span>" + esc(systemName(s)) + "</h1>" +
       (s.label ? '<div class="muted">' + esc(g.name) + "</div>" : "") +
@@ -350,8 +375,8 @@
         if (mine.length) html2 += mine.map(function (t) { return taskRow(t); }).join("");
         else html2 += '<div class="row off"><div class="main"><b>' + esc(x.title) + "</b><span>" + esc(x.schedule) + " · archived on /household/</span></div></div>";
       });
-      // Projects for this system.
-      state.tasks.filter(function (t) { return t.systemId === s.id && !t.ruleId && !t.archived; }).forEach(function (t) { html2 += taskRow(t); });
+      // Projects for this system. (A vehicle's are under Projects.)
+      if (!draft || !draft.vehicle) state.tasks.filter(function (t) { return t.systemId === s.id && !t.ruleId && !t.archived; }).forEach(function (t) { html2 += taskRow(t); });
       locked.forEach(function (x) {
         var g2 = guideOf(s.guide);
         var needs = x.missing.map(function (k) { var q = g2.questions.filter(function (y) { return y.key === k; })[0]; return q ? q.label.toLowerCase() : k; });
@@ -366,8 +391,10 @@
       ex.innerHTML = draft.extra.length ? draft.extra.map(function (x, i) {
         var v = x.private ? privateValue("extra:" + s.id + ":" + i, x.value) : esc(x.value || "");
         return '<div class="row" data-act="edit-extra" data-index="' + i + '"><div class="main"><b>' + esc(x.name) + "</b><span>" + v + (x.private ? " · private" : "") + "</span></div></div>";
-      }).join("") : '<p class="empty">Anything else: a serial number, the gate code (mark it private), where the shutoff is.</p>';
+      }).join("") : '<p class="empty">' + (draft.vehicle ? "Anything else: the key fob battery, a Wi-Fi password (mark it private), where the spare key is." : "Anything else: a serial number, the gate code (mark it private), where the shutoff is.") + "</p>";
     }
+    var odo = document.getElementById("veh-odo");
+    if (odo && s.odometer) odo.innerHTML = odometerLine(s, true);
   }
 
   var saveTimer = null;
@@ -375,11 +402,13 @@
   function saveSystem(now) {
     clearTimeout(saveTimer);
     var go = function () {
-      var body = { id: draft.id, placeId: draft.placeId, guide: draft.guide, label: draft.label, facts: draft.facts, extra: draft.extra, notes: draft.notes };
-      api("/house/systems", body).then(function (d) {
+      if (draft.vehicle && !draft.label.trim()) return toast("It needs a name");
+      var body = { id: draft.id, guide: draft.guide, label: draft.label, facts: draft.facts, extra: draft.extra, jobs: draft.jobs, notes: draft.notes };
+      if (!draft.vehicle) body.placeId = draft.placeId;
+      api(draft.vehicle ? "/house/vehicles" : "/house/systems", body).then(function (d) {
         setState(d);
-        var s = find(state.systems, draft.id);
-        if (s && location.hash === "#system/" + encodeURIComponent(s.id)) drawSystemParts(s);
+        var s = draft.vehicle ? find(state.vehicles || [], draft.id) : find(state.systems, draft.id);
+        if (s && location.hash === "#" + (draft.vehicle ? "vehicle/" : "system/") + encodeURIComponent(s.id)) drawSystemParts(s);
       }).catch(function (e) { toast(e.message); });
     };
     if (now) go(); else saveTimer = setTimeout(go, 400);
@@ -389,13 +418,13 @@
 
   function renderAdd(p) {
     var groups = [];
-    state.guides.forEach(function (g) { if (groups.indexOf(g.group) < 0) groups.push(g.group); });
+    myGuides().forEach(function (g) { if (groups.indexOf(g.group) < 0) groups.push(g.group); });
     var have = state.systems.filter(function (s) { return s.placeId === p.id && !s.archived; }).map(function (s) { return s.guide; });
     var html = '<a class="back" href="#place/' + encodeURIComponent(p.id) + '">← ' + esc(p.name) + "</a><h1>Add a system</h1>" +
       '<p class="muted">Pick what it is. It starts with the usual answers assumed, and you can fix any that are wrong.</p><div class="groups">';
     groups.forEach(function (gr) {
       html += "<h3>" + esc(gr) + "</h3>";
-      state.guides.filter(function (g) { return g.group === gr; }).forEach(function (g) {
+      myGuides().filter(function (g) { return g.group === gr; }).forEach(function (g) {
         html += '<button class="pick" data-act="quick-add" data-place="' + esc(p.id) + '" data-guide="' + esc(g.id) + '"><span class="icon">' + esc(g.icon || "") + "</span><div><b>" + esc(g.name) + "</b>" +
           "<span>" + esc(g.routines ? plural(g.routines, "routine") : "a record") + (have.indexOf(g.id) >= 0 ? " · already added" : "") + (g.hint ? " · " + g.hint : "") + "</span></div></button>";
       });
@@ -406,6 +435,141 @@
   function quickAdd(placeId, guide) {
     var id = rand("sys-", 10);
     change("/house/systems", { id: id, placeId: placeId, guide: guide, facts: {} }, function () { location.hash = "#system/" + id; }).catch(function () {});
+  }
+
+  // ─── Vehicles ─────────────────────────────────────────────────────────────────
+
+  /** "84,210 miles on Jun 1 · about 85,400 now", or what to do with no reading yet. */
+  function odometerLine(v, long) {
+    var o = v.odometer || {};
+    if (o.miles == null) return long ? "<b>No mileage yet.</b> Enter what the odometer says to time the oil changes and tire rotations." : "No mileage yet";
+    var s = (long ? "<b>" : "") + miles(o.miles) + " miles" + (long ? "</b>" : "") + " on " + shortDate(o.on);
+    if (o.now && o.on < state.today && o.now - o.miles >= 100) s += " · about " + miles(o.now) + " now";
+    return s;
+  }
+
+  function renderGarage() {
+    var list = vehicles();
+    var html = "<h1>Vehicles</h1>";
+    var cross = '<p class="small muted" style="margin-top:28px"><a href="/house/">← The houses</a></p>';
+    if (!list.length) {
+      $main.innerHTML = html + '<p class="muted">The cars, a truck, the mower, the leaf blower: add one, answer what you know, and it keeps the oil changes, tire rotations and registrations.</p>' +
+        (can() ? '<a class="btn go" href="#add-vehicle">Add a vehicle</a>' : "") + cross;
+      return;
+    }
+    var soon = dated(openTasks()).filter(function (t) { return !t.blocked && daysFrom(state.today, t.dueDate) <= 30; }).slice(0, 10);
+    html += "<h2>Coming up</h2>" + (soon.length ? soon.map(function (t) { return taskRow(t, { showOwner: list.length > 1 && !t.ruleId }); }).join("") : '<p class="empty">Nothing in the next month.</p>');
+    html += "<h2>Vehicles" + (can() ? '<a class="btn small" href="#add-vehicle">Add</a>' : "") + "</h2>";
+    html += list.map(function (v) {
+      var g = guideOf(v.guide), r = v.review;
+      var next = dated(openTasks().filter(function (t) { return t.systemId === v.id && !t.blocked && t.ruleId !== "mileage"; }))[0];
+      var line = r ? "<b>" + plural(r.kept, "routine") + " kept</b>" + (r.locked ? " · " + r.locked + " more with its " + esc(r.unlocks.map(function (u) { return u.label.toLowerCase(); }).slice(0, 2).join(" and ")) : "") : "";
+      return '<a class="card place" href="#vehicle/' + encodeURIComponent(v.id) + '"><div class="title">' + esc((g && g.icon ? g.icon + " " : "") + v.label) + "</div>" +
+        (g && g.questions.some(function (q) { return q.type === "miles"; }) ? '<div class="line">' + esc(odometerLine(v)) + "</div>" : "") +
+        '<div class="line">' + line + "</div>" +
+        (next ? '<div class="line">Next: ' + esc(next.title) + " · " + esc(dueLabel(next.dueDate)) + "</div>" : "") + "</a>";
+    }).join("");
+    $main.innerHTML = html + cross;
+  }
+
+  function renderVehicle(v) {
+    var g = guideOf(v.guide);
+    draft = { vehicle: true, id: v.id, guide: v.guide, label: v.label || "", facts: JSON.parse(JSON.stringify(v.facts || {})), extra: JSON.parse(JSON.stringify(v.extra || [])), jobs: JSON.parse(JSON.stringify(v.jobs || {})), notes: v.notes || "" };
+    var hasMiles = g.questions.some(function (q) { return q.type === "miles"; });
+    var html = '<a class="back" href="#">← Vehicles</a><h1><span class="icon">' + esc(g.icon || "") + "</span>" + esc(v.label) + "</h1>" +
+      '<div class="muted">' + esc([v.facts.year, v.facts.make, v.facts.model].filter(Boolean).join(" ") || g.name) + "</div>";
+    if (hasMiles) html += '<div class="unlock odo"><div id="veh-odo">' + odometerLine(v, true) + "</div>" +
+      (can() ? '<button class="btn small go" data-act="note-miles" data-id="' + esc(v.id) + '">Enter the mileage</button>' : "") + "</div>";
+    html += '<div id="sys-unlock"></div>';
+    html += "<h2>Upkeep</h2><div id=\"sys-routines\"></div>";
+
+    var projects = state.tasks.filter(function (t) { return t.systemId === v.id && !t.ruleId && !t.archived; });
+    var finished = state.tasks.filter(function (t) { return t.systemId === v.id && !t.ruleId && t.archived && t.lastDone; });
+    html += "<h2>Projects and fixes" + (can() ? '<button class="btn small" data-act="edit-vproject" data-vehicle="' + esc(v.id) + '">Add</button>' : "") + "</h2>";
+    html += projects.length ? projects.map(function (t) { return taskRow(t); }).join("") : '<p class="empty">One-off jobs: new tires, the cracked windshield, the second key.</p>';
+    if (finished.length) {
+      html += '<div class="small muted" style="margin:10px 0 6px">Finished lately</div>' + finished.map(function (t) {
+        return '<div class="row off"><div class="main"><b>' + esc(t.title) + "</b><span>done " + esc(shortDate(t.lastDone)) + "</span></div>" +
+          (can() ? '<button class="btn small" data-act="again" data-id="' + esc(t.id) + '">Again?</button>' : "") + "</div>";
+      }).join("");
+    }
+
+    html += "<h2>What it is</h2>";
+    html += field("label", "Name", '<input name="label" data-sys="label" value="' + esc(draft.label) + '" maxlength="40"' + (can() ? "" : " disabled") + ">", g.hint || "What everyone calls it");
+    html += g.questions.filter(function (q) { return q.type !== "miles"; }).map(function (q) { return questionField(q, v); }).join("");
+    html += "<h2>More about it" + (can() ? '<button class="btn small" data-act="add-extra">Add</button>' : "") + "</h2><div id=\"sys-extra\"></div>";
+    html += field("notes", "Notes", '<textarea name="notes" data-sys="notes" maxlength="2000"' + (can() ? "" : " disabled") + ">" + esc(draft.notes) + "</textarea>");
+    if (g.where) html += '<h2>Where to find it</h2><div class="note-box">' + esc(g.where) + "</div>";
+    if (g.trouble) html += '<h2>When something\'s wrong</h2><div class="note-box">' + esc(g.trouble) + "</div>";
+    if (g.sources) html += '<p class="small muted" style="margin-top:24px">Intervals: ' + esc(g.sources) + " The maker's own schedule wins: answer the questions above, or change a task on /household/.</p>";
+    if (can()) html += '<p style="margin-top:20px"><button class="btn danger" data-act="archive-vehicle" data-id="' + esc(v.id) + '">Remove this vehicle</button></p>';
+    $main.innerHTML = html;
+    drawSystemParts(v);
+  }
+
+  function renderAddVehicle() {
+    var html = '<a class="back" href="#">← Vehicles</a><h1>Add a vehicle</h1><p class="muted">Pick what it is. It starts with the usual answers assumed, and you can fix any that are wrong.</p><div class="groups">';
+    var groups = [];
+    myGuides().forEach(function (g) { if (groups.indexOf(g.group) < 0) groups.push(g.group); });
+    groups.forEach(function (gr) {
+      html += "<h3>" + esc(gr) + "</h3>";
+      myGuides().filter(function (g) { return g.group === gr; }).forEach(function (g) {
+        html += '<button class="pick" data-act="add-vehicle" data-guide="' + esc(g.id) + '"><span class="icon">' + esc(g.icon || "") + "</span><div><b>" + esc(g.name) + "</b>" +
+          "<span>" + esc(plural(g.routines, "routine") + (g.hint ? " · " + g.hint : "")) + "</span></div></button>";
+      });
+    });
+    $main.innerHTML = html + "</div>";
+  }
+
+  function addVehicle(guide) {
+    var g = guideOf(guide);
+    var hasMiles = g.questions.some(function (q) { return q.type === "miles"; });
+    openSheet("Add a " + g.name.toLowerCase().replace(/,.*| or .*/, ""),
+      input("label", "Name", "", { max: 40, placeholder: g.id === "car" ? "Outback, the blue truck" : g.id === "mower" ? "Mower" : "Leaf blower", hint: "What everyone calls it" }) +
+      (hasMiles ? input("miles", "Mileage (optional)", "", { placeholder: "What the odometer says", hint: "Times the oil changes and tire rotations" }) : ""),
+      function (v) {
+        if (!v.label) return toast("It needs a name");
+        var id = rand("veh-", 10);
+        var facts = {};
+        if (v.miles) facts.miles = v.miles;
+        return change("/house/vehicles", { id: id, guide: guide, label: v.label, facts: facts }, function () { closeSheet(); location.hash = "#vehicle/" + id; });
+      }, { saveLabel: "Add" });
+  }
+
+  /** The odometer now, or on a day. It also does the month's "Note the mileage". */
+  function noteMiles(vehicleId) {
+    var v = find(state.vehicles || [], vehicleId);
+    if (!v) return;
+    var o = v.odometer || {};
+    openSheet(v.label + "'s mileage",
+      (o.miles != null ? '<p class="muted small">Last: ' + esc(odometerLine(v)) + "</p>" : "") +
+      input("miles", "Miles", "", { placeholder: o.now ? "About " + miles(o.now) : "What the odometer says" }) +
+      input("on", "On", state.today, { type: "date" }),
+      function (val) {
+        var n = (val.miles || "").replace(/[,\s]/g, "");
+        if (!/^\d+$/.test(n)) return toast("Enter the miles, like 84210");
+        return change("/house/vehicles/" + v.id + "/miles", { miles: n, on: val.on || state.today }).then(function () { closeSheet(); toast("Mileage noted: " + miles(n)); });
+      }, { saveLabel: "Save" });
+    var m = $sheet.querySelector("input[name=miles]");
+    if (m) m.setAttribute("inputmode", "numeric");
+  }
+
+  function editVehicleProject(id, vehicleId) {
+    var t = id ? find(state.tasks, id) : null;
+    vehicleId = t ? t.systemId : vehicleId;
+    var opt = function (v, label, on) { return '<option value="' + esc(v) + '"' + (on ? " selected" : "") + ">" + esc(label) + "</option>"; };
+    openSheet(t ? "Project" : "Add a project or fix",
+      input("title", "What to do", t && t.title, { max: 80, placeholder: "New tires, pick up the second key" }) +
+      field("kind", "Kind", '<select name="kind">' + opt("project", "A project", !t || t.kind === "project") + opt("fix", "Something to fix", t && t.kind === "fix") + "</select>") +
+      input("dueDate", "By (optional)", t && t.dueDate, { type: "date" }) +
+      field("assignee", "Who", '<select name="assignee">' + opt("", "Anyone", !t || !t.assignee) + state.members.map(function (m) { return opt(m.id, m.name, t && t.assignee === m.id); }).join("") + "</select>") +
+      input("notes", "Notes", t && t.notes, { long: true, max: 500 }),
+      function (v) {
+        if (!v.title) return toast("Say what to do");
+        return change("/house/projects", { id: t ? t.id : rand("proj-", 12), vehicleId: vehicleId, title: v.title, kind: v.kind, dueDate: v.dueDate || null,
+          assignee: v.assignee || null, notes: v.notes }).then(closeSheet);
+      },
+      t ? { remove: { label: "Archive", fn: function () { return change("/tasks/" + t.id + "/archive", { archived: true }).then(closeSheet); } } } : {});
   }
 
   // ─── Sheets ───────────────────────────────────────────────────────────────────
@@ -515,22 +679,47 @@
   function openTask(id) {
     var t = find(state.tasks, id);
     if (!t) return;
-    if (!t.ruleId && (t.kind === "project" || t.kind === "fix") && can()) return editProject(id);
-    var sys = t.systemId ? find(state.systems, t.systemId) : null;
-    var body = '<div class="muted small">' + esc([sys ? systemName(sys) : null, everyLabel(t), t.dueDate ? "due " + dueLabel(t.dueDate) : null].filter(Boolean).join(" · ")) + "</div>" +
+    if (!t.ruleId && (t.kind === "project" || t.kind === "fix") && can()) return t.area === "vehicles" ? editVehicleProject(id) : editProject(id);
+    if (t.ruleId === "mileage" && can()) return noteMiles(t.systemId);
+    var sys = ownerOf(t);
+    var isVeh = t.area === "vehicles";
+    var job = t.ruleId && sys && sys.jobs ? sys.jobs[t.ruleId] || "" : "";
+    var body = '<div class="muted small">' + esc([sys ? systemName(sys) : null, scheduleOf(t) || everyLabel(t), t.dueDate ? "due " + dueLabel(t.dueDate) : null].filter(Boolean).join(" · ")) + "</div>" +
       (t.notes ? '<div class="note-box" style="margin-top:12px">' + esc(t.notes) + "</div>" : "") +
       (t.lastDone ? '<p class="small muted">Last done ' + esc(shortDate(t.lastDone)) + "</p>" : "") +
       (t.pinned ? '<p class="small muted">Edited by hand, so the guide leaves it as it is.' + (can() ? ' <button class="reveal" data-act="reset" data-id="' + esc(t.id) + '">Go back to the guide</button>' : "") + "</p>" : "") +
       (can() ? input("doneOn", "Done on", state.today, { type: "date" }) : "") +
-      '<p class="small"><a href="/household/#house">Change its date or how often on /household/</a></p>';
+      (can() && isVeh ? input("miles", "At how many miles (optional)", "", { placeholder: sys && sys.odometer && sys.odometer.now ? "About " + miles(sys.odometer.now) : "", hint: "The next one is timed from here" }) : "") +
+      (can() && t.ruleId && sys ? field("job", "Your note for next time", '<textarea name="job" maxlength="300" placeholder="' + esc(isVeh ? "The fluid it takes, the tool you needed" : "Where it is, what size, what you learned") + '">' + esc(job) + "</textarea>" +
+        '<div class="hint">It leads this job\'s notes from now on. <button class="reveal" data-act="save-job" data-id="' + esc(t.id) + '">Save the note</button></div>') : "") +
+      '<p class="small"><a href="/household/#' + (isVeh ? "vehicles" : "house") + '">Change its date or how often on /household/</a></p>';
     openSheet(t.title, body, can() ? function (v) {
-      return done(t.id, v.doneOn || state.today).then(closeSheet, function () {});
+      var after = v.job != null && v.job !== job ? saveJob(t, v.job) : null;
+      var go = function () { return done(t.id, v.doneOn || state.today, v.miles).then(closeSheet, function () {}); };
+      return after ? after.then(go) : go();
     } : null, { saveLabel: "Done", focus: false });
   }
 
-  function done(id, doneOn) {
+  /** The family's own note on a routine: it leads that task's notes from now on. */
+  function saveJob(t, note) {
+    var sys = ownerOf(t);
+    if (!sys) return Promise.resolve();
+    var jobs = JSON.parse(JSON.stringify(sys.jobs || {}));
+    if (note) jobs[t.ruleId] = note; else delete jobs[t.ruleId];
+    var isVeh = t.area === "vehicles";
+    var facts = JSON.parse(JSON.stringify(sys.facts || {}));
+    // Private facts an adult didn't open came back hidden; leave them out rather than blank them.
+    Object.keys(facts).forEach(function (k) { if (facts[k] == null) delete facts[k]; });
+    var body = { id: sys.id, guide: sys.guide, label: sys.label, facts: facts, extra: sys.extra, jobs: jobs, notes: sys.notes };
+    if (!isVeh) body.placeId = sys.placeId;
+    return change(isVeh ? "/house/vehicles" : "/house/systems", body);
+  }
+
+  function done(id, doneOn, atMiles) {
     var t = find(state.tasks, id);
-    return change("/house/tasks/" + id + "/done", { doneOn: doneOn }, function () {
+    var body = { doneOn: doneOn };
+    if (atMiles) body.miles = atMiles;
+    return change("/house/tasks/" + id + "/done", body, function () {
       toast("Done: " + (t ? t.title : ""), { label: "Undo", fn: function () { change("/house/tasks/" + id + "/undo", {}).catch(function () {}); } });
       if (t && !t.repeatEvery && (t.kind === "project" || t.kind === "fix")) again(id);
     });
@@ -580,9 +769,23 @@
     var d = function (k) { return el.getAttribute("data-" + k); };
     if (act !== "task") ev.stopPropagation();
     // Only adults change the record; everyone can look.
-    if (!can() && /^(edit-|quick-add|again|reset|add-extra|archive-)/.test(act)) return;
+    if (!can() && /^(edit-|quick-add|add-vehicle|note-miles|save-job|again|reset|add-extra|archive-)/.test(act)) return;
     switch (act) {
       case "task": return openTask(d("id"));
+      case "note-miles": return noteMiles(d("id"));
+      case "add-vehicle": return addVehicle(d("guide"));
+      case "edit-vproject": return editVehicleProject(d("id"), d("vehicle"));
+      case "archive-vehicle": {
+        var v = find(state.vehicles || [], d("id"));
+        return change("/house/vehicles", { id: v.id, guide: v.guide, label: v.label, facts: v.facts, extra: v.extra, jobs: v.jobs, notes: v.notes, archived: true },
+          function () { location.hash = ""; }).catch(function () {});
+      }
+      case "save-job": {
+        var t = find(state.tasks, d("id"));
+        var ta = $sheet.querySelector("textarea[name=job]");
+        if (t && ta) return saveJob(t, ta.value.trim()).then(function () { toast("Note saved"); }, function () {});
+        return;
+      }
       case "done": ev.stopPropagation(); return done(d("id"), state.today).catch(function () { /* the toast said why */ });
       case "edit-place": return editPlace(d("id"));
       case "edit-item": return editItem(d("id"), d("place"), d("kind"), d("system"));
@@ -605,7 +808,7 @@
         if (!can()) return;
         var key = d("key"), value = d("value");
         draft.facts[key] = draft.facts[key] === value ? "" : value;
-        var s2 = find(state.systems, draft.id);
+        var s2 = draft.vehicle ? find(state.vehicles || [], draft.id) : find(state.systems, draft.id);
         var g = guideOf(draft.guide);
         var q = g.questions.filter(function (x) { return x.key === key; })[0];
         var wrap = el.closest(".field");

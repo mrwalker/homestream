@@ -5,6 +5,24 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.35.0: the vehicles app
+
+**A vehicles app at `/vehicles/`** keeps the family's cars and trucks, a UTV, the lawn
+mower and small engines, and plans their upkeep on the house app's engine. Car service goes
+by **the mile or the month, whichever comes first**: enter the mileage now and then (or the
+miles when a job is done) and the oil changes, tire rotations, filters and transmission
+fluid are timed from how far it's actually driven. Registration, inspection and insurance
+renewals come due a month ahead. Open it from the bottom of the house app.
+
+**A `vehicles` card** shows a vehicle on the screens only when something is close or
+overdue. Hubs that list `stream.components` in `family.yaml` add `vehicles` to show it.
+
+**Your note on a job**, in both apps: tap a task and add a note for next time ("full
+synthetic only"); it leads that task's notes from then on.
+
+The household database gains its vehicles tables on the first request after the deploy.
+See [docs/vehicles.md](docs/vehicles.md).
+
 ## v2.34.1: the house app spreads out new tasks
 
 **A house's new systems no longer bring all their first tasks due on one day.** Each starts

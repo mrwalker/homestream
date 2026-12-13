@@ -26,11 +26,13 @@ test("every card has a complete envelope and glance", async () => {
     household: [
       { id: "t1abcd", area: "pets", kind: "vaccination", title: "Rabies shot", petName: "Biscuit", dueDate: "2027-06-30", assignee: null },
       { id: "t2abcd", area: "house", kind: "maintenance", title: "HVAC filter", petName: null, dueDate: "2027-06-18", assignee: null },
+      { id: "h-minivan1-oil", area: "vehicles", kind: "maintenance", title: "Change the minivan's oil", systemId: "minivan1", ruleId: "oil", dueDate: "2027-06-25", assignee: null },
     ],
     chores: { view: { day: "2027-06-21", week: "2027-06-21", jobs: [{ id: "job-dish", name: "Dishes", member: "sam" }],
       people: [{ id: "sam", name: "Sam", color: "#db2777", jobs: ["Dishes"], chores: [{ id: "dish01", title: "Dishes", cadence: "daily", status: "todo", when: "", time: null }] }] } },
     pets: [{ id: "pet-biscuit", name: "Biscuit", species: "Dog", birthday: "2023-01-10", photos: [] }],
     places: [{ id: "place-home1", name: "Home", address: null, photos: [] }],
+    vehicles: [{ id: "minivan1", label: "minivan", guide: "car", icon: "🚗" }],
     birds: { fetchedAt: 1, birds: [{ id: "c1", name: "Blue Jay", visits: 3, lastVisit: "2027-06-21T15:00:00Z", photos: [{ id: "p1", url: "https://media.example/p1.jpg" }] }] },
   });
   for (const [id, c] of Object.entries(byId)) {

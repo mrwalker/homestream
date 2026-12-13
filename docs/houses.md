@@ -52,6 +52,9 @@ optional, and the page saves as you go.
 
 Name a system to tell two apart ("downstairs AC", "garage fridge"); its tasks use the name.
 
+Tap one of its tasks to add **your note for next time** ("the filter slot is behind the
+furnace door"); it leads that task's notes from then on.
+
 ## The guides
 
 | Guide | What it keeps (with the answers it needs) |
@@ -117,5 +120,5 @@ Every POST answers with the same body as `GET /house`.
 ## Coming later
 
 Housekeeper and maintenance mode for a house's screens, offers to the grocery list,
-weather-triggered tasks, then vehicles and equipment, the yard, the pool and spa, and
-rentals, on the same engine. See [roadmap.md](roadmap.md).
+weather-triggered tasks, the yard, the pool and spa, and rentals, on the same engine.
+Vehicles and equipment have their own app: [vehicles.md](vehicles.md). See [roadmap.md](roadmap.md).

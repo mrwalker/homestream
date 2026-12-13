@@ -58,7 +58,7 @@ homestream/
 | [`app/worker/photos.js`](../app/worker/photos.js) | Reads the iCloud shared album |
 | [`app/worker/birds.js`](../app/worker/birds.js) | Reads the Bird Buddy feeder's birds and passes their photos through |
 | [`app/worker/household.js`](../app/worker/household.js) | Household records: the API, validation, and who may change what |
-| [`app/worker/house/`](../app/worker/house/house.js) | The [house app](houses.md)'s records: `guides.js` (the built-in knowledge), `engine.js` (facts into routines, pure), `house.js` (the API and re-planning) |
+| [`app/worker/house/`](../app/worker/house/house.js) | The [house app](houses.md)'s records: `guides.js` and `vehicle-guides.js` (the built-in knowledge), `engine.js` (facts into routines, pure), `house.js` (the API, mileage and re-planning) |
 | [`app/worker/agent.js`](../app/worker/agent.js) | The assistant's API: scope by channel, reads, the log and undo |
 | [`app/worker/agent-ops.js`](../app/worker/agent-ops.js) | Each change the assistant can make, and what undoes it |
 | [`app/worker/household-calendar.js`](../app/worker/household-calendar.js) | Keeps the household calendar in step with the records, both ways |
@@ -73,7 +73,8 @@ homestream/
 | [`app/public/household/`](../app/public/household/index.html) | The page where the family edits household records |
 | `app/public/trip-app/` | The trip-app engine that every trip shares |
 | `app/public/grocery/` | The [grocery app](grocery-app.md), at `/grocery/` |
-| `app/public/house/` | The [house app](houses.md), at `/house/` |
+| `app/public/house/` | The [house app](houses.md), at `/house/`; its `app.js` also runs the vehicles app |
+| `app/public/vehicles/` | The [vehicles app](vehicles.md), at `/vehicles/` (the build copies in the house app's script and styles) |
 | `app/public/play/` | [Games played on the hub](games.md#playing-on-the-hub), at `/play/`, and the phone app it installs as (`sw.js` shows its notifications); `games/` has each game's rules and drawing |
 | `app/public/icons/` | The hub's home-screen icons (`hub.svg` is the source) |
 | [`app/build.mjs`](../app/build.mjs) | Validates a workspace and assembles a family's site. Runs as the `wrangler` build command. |

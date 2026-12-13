@@ -71,6 +71,7 @@ import { pageInbox, postInbox } from "./inbox.js";
 import { handlePageUploads } from "./game-uploads.js";
 import { handlePlay } from "./play.js";
 import { houseSnapshot, handleHouseWrite } from "./house/house.js";
+import { VEHICLE_GUIDE_BY_ID } from "./house/vehicle-guides.js";
 
 /**
  * Each area's kinds of task.
@@ -103,6 +104,17 @@ export const AREAS = {
       // Something to fix. It needn't have a date.
       fix: { label: "Fix", lead: 7, emoji: "🛠️", undated: true },
       // A one-off job: paint the deck, fix the gate. Can wait on another task (blockedBy).
+      project: { label: "Project", lead: 7, emoji: "🪚", undated: true },
+    },
+  },
+  // Kept by the vehicles app (house/house.js): each task's vehicle is in system_id.
+  vehicles: {
+    label: "Vehicles",
+    kinds: {
+      maintenance: { label: "Maintenance", lead: 14, emoji: "🔧" },
+      // Registration, inspection, insurance.
+      paperwork: { label: "Paperwork", lead: 30, emoji: "📄" },
+      fix: { label: "Fix", lead: 7, emoji: "🛠️", undated: true },
       project: { label: "Project", lead: 7, emoji: "🪚", undated: true },
     },
   },
@@ -250,7 +262,7 @@ export function cleanTask(c, { memberIds, petIds, placeIds = new Set() }) {
   if (task.url && !/^https?:\/\//i.test(task.url)) return { error: "url: expected a link starting with http:// or https://" };
   task.notes = text(c.notes, 500) || null;
   // A house task can wait on another: "Rent it out" waits on "Fix the gate".
-  task.blockedBy = c.area === "house" && c.blockedBy ? c.blockedBy : null;
+  task.blockedBy = (c.area === "house" || c.area === "vehicles") && c.blockedBy ? c.blockedBy : null;
   if (task.blockedBy && (!ID_RE.test(task.blockedBy) || task.blockedBy === task.id)) return { error: "blockedBy: expected another task's id" };
   return { task };
 }
@@ -506,6 +518,14 @@ export async function loadPlaces(env) {
     env.HUB_DB.prepare("SELECT id, place_id, width, height FROM place_photos ORDER BY created_at DESC").all(),
   ]);
   return places.results.map(r => ({ ...placeFromRow(r), photos: photosOf(photos, "place_id", r.id) }));
+}
+
+/** The vehicles (worker/house/house.js) that aren't archived: { id, label, guide, icon }. */
+export async function loadVehicles(env) {
+  if (!env.HUB_DB) return null;
+  await ensureSchema(env.HUB_DB);
+  const { results } = await env.HUB_DB.prepare("SELECT id, label, guide FROM vehicles WHERE archived = 0 ORDER BY label").all();
+  return results.map(r => ({ id: r.id, label: r.label, guide: r.guide, icon: VEHICLE_GUIDE_BY_ID[r.guide]?.icon ?? null }));
 }
 
 /** One pet's or place's photos, from a query's rows, without the image data. */

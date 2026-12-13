@@ -38,7 +38,8 @@
 const YES_NO = [["yes", "Yes"], ["no", "No"]];
 const yes = v => v === "yes";
 const plusYears = (year, n) => (/^\d{4}$/.test(String(year ?? "")) ? `${Number(year) + n}-06-01` : null);
-const the = label => `the ${label}`;
+// "the Outback", and a name that already says "the" as it is.
+const the = label => (/^the /i.test(label) ? label : `the ${label}`);
 
 export const GUIDES = [
   {

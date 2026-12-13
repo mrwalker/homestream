@@ -525,6 +525,40 @@ export const MIGRATIONS = [
       `CREATE INDEX IF NOT EXISTS tasks_system ON tasks (system_id)`,
     ],
   },
+  {
+    // v2.35: vehicles and equipment (house/house.js, vehicle-guides.js), and their odometer
+    // readings. A vehicle's tasks are in the "vehicles" area, with the vehicle in
+    // tasks.system_id. `jobs` keeps the family's own notes on a routine ("the maker's fluid only"),
+    // shown with its task, for houses' systems and vehicles alike.
+    version: 18,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS vehicles (
+         id TEXT PRIMARY KEY,
+         guide TEXT NOT NULL,
+         label TEXT NOT NULL,
+         facts TEXT NOT NULL DEFAULT '{}',
+         extra TEXT NOT NULL DEFAULT '[]',
+         jobs TEXT NOT NULL DEFAULT '{}',
+         notes TEXT,
+         archived INTEGER NOT NULL DEFAULT 0,
+         created_at INTEGER NOT NULL,
+         created_by TEXT,
+         updated_at INTEGER NOT NULL,
+         updated_by TEXT
+       )`,
+      `CREATE TABLE IF NOT EXISTS vehicle_miles (
+         id TEXT PRIMARY KEY,
+         vehicle_id TEXT NOT NULL REFERENCES vehicles(id),
+         read_on TEXT NOT NULL,
+         miles INTEGER NOT NULL,
+         task_id TEXT,
+         created_at INTEGER NOT NULL,
+         created_by TEXT
+       )`,
+      `CREATE INDEX IF NOT EXISTS vehicle_miles_vehicle ON vehicle_miles (vehicle_id, read_on)`,
+      `ALTER TABLE house_systems ADD COLUMN jobs TEXT NOT NULL DEFAULT '{}'`,
+    ],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
