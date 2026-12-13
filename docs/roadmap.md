@@ -86,6 +86,19 @@ To work out: a member who isn't in the household (their own calendar, their own 
 nothing private from the family's), reminders that help without claiming to be medical, and
 a store app for the TV so it needs no developer mode (Fire TV first).
 
+### The house app, next steps
+
+The [house app](houses.md) keeps each house's record and plans its upkeep from built-in
+guides. Next, on the same engine:
+
+- **Vehicles and equipment**: cars by make, model and mileage ("every 10,000 miles or 12
+  months"), registration and inspection dates, small engines (a UTV, the mower, the blower).
+- **Housekeeper and maintenance mode**: one tap turns a house's screens into the helper's
+  list for the visit, with a printable checklist. Each screen needs to know which house it's in.
+- **Offers to the grocery list**: a filter shows in grey on the list a few days before it's due.
+- **Weather**: a hard freeze forecast adds "drip the faucets".
+- **Yard and land, pool and spa**, each its own app.
+
 ### Second homes and rentals
 
 A house the family uses some weekends, or lets out. Houses already have their services,
@@ -123,5 +136,5 @@ What's built, release by release, is in the [changelog](../CHANGELOG.md): househ
 and pets (v2.0), the house (v2.2), chores (v2.6), escape rooms and movies (v2.7, v2.8), trips
 kept by the hub (v2.9), the phone app (v2.10), portraits (v2.11), the assistant (v2.12 to
 v2.15), the grocery app (v2.17), games that publish cards (v2.18 to v2.21), the rename to Homestream
-(v2.23) and games played on the hub (v2.26, v2.27). The designs are in
+(v2.23), games played on the hub (v2.26, v2.27) and the house app (v2.34). The designs are in
 [architecture.md](architecture.md).

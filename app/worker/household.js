@@ -15,6 +15,8 @@
  *   GET  /api/household/movies/history       the pipeline: past picks and marks
  *   GET  /api/household/image/movies/:id     a movie's poster
  *   GET  /api/household/trips                the same (the trips are in it)
+ *   GET  /api/household/house                the house app's records (house/house.js)
+ *   POST /api/household/house/…             see house/house.js
  *   POST /api/household/trips…              see trip-records.js
  *   POST /api/household/pets                 { id, name, species?, birthday?, notes?, archived? }
  *   POST /api/household/places               { id, name, address?, notes?, archived? }
@@ -68,6 +70,7 @@ import { assistantSnapshot, handleAssistantWrite } from "./agent.js";
 import { pageInbox, postInbox } from "./inbox.js";
 import { handlePageUploads } from "./game-uploads.js";
 import { handlePlay } from "./play.js";
+import { houseSnapshot, handleHouseWrite } from "./house/house.js";
 
 /**
  * Each area's kinds of task.
@@ -99,11 +102,13 @@ export const AREAS = {
       maintenance: { label: "Maintenance", lead: 7, emoji: "🔧" },
       // Something to fix. It needn't have a date.
       fix: { label: "Fix", lead: 7, emoji: "🛠️", undated: true },
+      // A one-off job: paint the deck, fix the gate. Can wait on another task (blockedBy).
+      project: { label: "Project", lead: 7, emoji: "🪚", undated: true },
     },
   },
 };
 
-const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
+export const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const UNITS = ["day", "week", "month", "year"];
@@ -119,8 +124,8 @@ const MAX_PHOTOS_PER_PET = 10;
 const MAX_PHOTOS_PER_PLACE = 10;
 const PHOTO_TYPES = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47], "image/webp": [0x52, 0x49, 0x46, 0x46] };
 
-const isDate = s => typeof s === "string" && DATE_RE.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`));
-const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+export const isDate = s => typeof s === "string" && DATE_RE.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`));
+export const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 export const kindOf = task => AREAS[task.area]?.kinds[task.kind] ?? {};
 
 // ─── Dates ────────────────────────────────────────────────────────────────────
@@ -244,6 +249,9 @@ export function cleanTask(c, { memberIds, petIds, placeIds = new Set() }) {
   task.url = text(c.url, 300) || null;
   if (task.url && !/^https?:\/\//i.test(task.url)) return { error: "url: expected a link starting with http:// or https://" };
   task.notes = text(c.notes, 500) || null;
+  // A house task can wait on another: "Rent it out" waits on "Fix the gate".
+  task.blockedBy = c.area === "house" && c.blockedBy ? c.blockedBy : null;
+  if (task.blockedBy && (!ID_RE.test(task.blockedBy) || task.blockedBy === task.id)) return { error: "blockedBy: expected another task's id" };
   return { task };
 }
 
@@ -263,6 +271,8 @@ export function canComplete(viewer, task) {
 const TASK_COLUMNS = `t.id, t.area, t.kind, t.title, t.pet_id, t.place_id, t.group_id, t.assignee, t.due_date, t.due_time,
   t.repeat_every, t.repeat_unit, t.repeat_from, t.lead_days, t.booked, t.appt_date, t.appt_time, t.end_date,
   t.provider, t.phone, t.url, t.notes, t.archived, t.updated_at, t.updated_by,
+  t.system_id, t.rule_id, t.pinned, t.blocked_by,
+  EXISTS (SELECT 1 FROM tasks b WHERE b.id = t.blocked_by AND b.archived = 0) AS blocked,
   p.name AS pet_name, p.species AS pet_species, pl.name AS place_name, pl.address AS place_address`;
 const TASK_FROM = `tasks t LEFT JOIN pets p ON p.id = t.pet_id LEFT JOIN places pl ON pl.id = t.place_id`;
 
@@ -277,6 +287,9 @@ const taskFromRow = r => ({
   booked: !!r.booked, apptDate: r.appt_date ?? null, apptTime: r.appt_time ?? null, endDate: r.end_date ?? null,
   provider: r.provider ?? null, phone: r.phone ?? null, url: r.url ?? null, notes: r.notes ?? null,
   archived: !!r.archived, updatedAt: r.updated_at, updatedBy: r.updated_by ?? null,
+  // From a house guide (house.js): its system and routine, and whether someone edited it by hand.
+  systemId: r.system_id ?? null, ruleId: r.rule_id ?? null, pinned: !!r.pinned,
+  blockedBy: r.blocked_by ?? null, blocked: !!r.blocked,
 });
 
 const petFromRow = r => ({
@@ -306,7 +319,7 @@ export async function loadDueTasks(env, today, { hub = null, origin = null, goog
   return results.map(taskFromRow);
 }
 
-async function getTask(db, id) {
+export async function getTask(db, id) {
   const row = await db.prepare(`SELECT ${TASK_COLUMNS} FROM ${TASK_FROM} WHERE t.id = ?`).bind(id).first();
   return row ? taskFromRow(row) : null;
 }
@@ -592,11 +605,11 @@ async function syncCalendar(env, hub, { origin, google, pullEvery = null, pushAf
 
 // ─── Writing ──────────────────────────────────────────────────────────────────
 
-function upsertTask(db, task, viewer, now) {
+export function upsertTask(db, task, viewer, now) {
   return db.prepare(`INSERT INTO tasks (id, area, kind, title, pet_id, place_id, group_id, assignee, due_date, due_time,
                        repeat_every, repeat_unit, repeat_from, lead_days, booked, appt_date, appt_time, end_date,
-                       provider, phone, url, notes, archived, created_at, created_by, updated_at, updated_by)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+                       provider, phone, url, notes, blocked_by, archived, created_at, created_by, updated_at, updated_by)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
                      ON CONFLICT (id) DO UPDATE SET area = excluded.area, kind = excluded.kind, title = excluded.title,
                        pet_id = excluded.pet_id, place_id = excluded.place_id, group_id = excluded.group_id,
                        assignee = excluded.assignee, due_date = excluded.due_date, due_time = excluded.due_time,
@@ -604,19 +617,19 @@ function upsertTask(db, task, viewer, now) {
                        repeat_from = excluded.repeat_from, lead_days = excluded.lead_days,
                        booked = excluded.booked, appt_date = excluded.appt_date, appt_time = excluded.appt_time,
                        end_date = excluded.end_date, provider = excluded.provider, phone = excluded.phone,
-                       url = excluded.url, notes = excluded.notes, archived = 0,
+                       url = excluded.url, notes = excluded.notes, blocked_by = excluded.blocked_by, archived = 0,
                        updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
     .bind(task.id, task.area, task.kind, task.title, task.petId, task.placeId, task.groupId, task.assignee,
           task.dueDate, task.dueTime, task.repeatEvery, task.repeatUnit, task.repeatFrom, task.leadDays,
           task.booked ? 1 : 0, task.apptDate, task.apptTime, task.endDate,
-          task.provider, task.phone, task.url, task.notes, now, viewer.id, now, viewer.id);
+          task.provider, task.phone, task.url, task.notes, task.blockedBy ?? null, now, viewer.id, now, viewer.id);
 }
 
 /** What done changes on a task, so undo can put it back. */
 const beforeOf = t => ({ dueDate: t.dueDate, booked: t.booked, apptDate: t.apptDate, apptTime: t.apptTime, endDate: t.endDate, archived: t.archived });
 
 /** The statements that mark `task` done on `doneOn`, as part of `actionId`. */
-function doneStatements(db, task, { doneOn, note, actionId, viewer, now }) {
+export function doneStatements(db, task, { doneOn, note, actionId, viewer, now }) {
   const next = nextDue(task, doneOn);
   return [
     db.prepare(`INSERT INTO task_log (id, task_id, done_on, done_by, note, due_before, action_id, before_json, created_at)
@@ -631,7 +644,7 @@ function doneStatements(db, task, { doneOn, note, actionId, viewer, now }) {
 }
 
 /** The statements that take back one log row. */
-function undoStatements(db, row, viewer, now) {
+export function undoStatements(db, row, viewer, now) {
   let before = null;
   try { before = row.before_json ? JSON.parse(row.before_json) : null; } catch { before = null; }
   // Rows from before v2.3 only kept the due date.
@@ -675,6 +688,7 @@ export async function handleHousehold(request, env, hub, path, opts = {}) {
     const poster = path.match(/^\/image\/movies\/([A-Za-z0-9_-]{6,40})$/);
     if (poster) return movieImage(env, poster[1], opts);
     if (path === "/rooms" || path === "/movies" || path === "/trips") return json(await snapshot(env, hub, who, now));
+    if (path === "/house") return json(await houseSnapshot(db, hub, who, now));
     if (path === "/inbox") return who.viewer ? json(await pageInbox(db, hub, who.viewer, now, { only: new URL(request.url).searchParams.get("scope") })) : json({ error: who.problem }, hub.access ? 403 : 503);
     if (path === "/chores") {
       // The page looking at another day's chores; no calendar sync for that.
@@ -726,6 +740,11 @@ export async function handleHousehold(request, env, hub, path, opts = {}) {
       db, hub, path, body, viewer, now, json, fetcher: opts.fetcher ?? fetch,
       answer: async (extra = {}) => json({ ...(await snapshot(env, hub, who, now)), ...extra }),
     });
+    return reply ?? json({ error: "Not found" }, 404);
+  }
+
+  if (path.startsWith("/house/")) {
+    const reply = await handleHouseWrite({ db, hub, path, body, viewer, now, today, json, answer: async (extra = {}) => json({ ...(await houseSnapshot(db, hub, who, now)), ...extra }) });
     return reply ?? json({ error: "Not found" }, 404);
   }
 
@@ -861,6 +880,8 @@ export async function handleHousehold(request, env, hub, path, opts = {}) {
     await db.batch([
       ...tasks.map(t => upsertTask(db, t, viewer, now)),
       ...archive.map(id => db.prepare("UPDATE tasks SET archived = 1, updated_at = ?, updated_by = ? WHERE id = ?").bind(now, viewer.id, id)),
+      // A task a house guide planned, edited or archived by hand: re-planning leaves it be (house.js).
+      ...[...tasks.map(t => t.id), ...archive].map(id => db.prepare("UPDATE tasks SET pinned = 1 WHERE id = ? AND rule_id IS NOT NULL").bind(id)),
     ]);
     return answer();
   }
@@ -890,7 +911,8 @@ export async function handleHousehold(request, env, hub, path, opts = {}) {
 
   if (action[2] === "archive") {
     if (!canManage(viewer)) return forbidden("archive tasks");
-    await db.prepare("UPDATE tasks SET archived = ?, updated_at = ?, updated_by = ? WHERE id = ?")
+    await db.prepare(`UPDATE tasks SET archived = ?, pinned = CASE WHEN rule_id IS NULL THEN pinned ELSE 1 END,
+                      updated_at = ?, updated_by = ? WHERE id = ?`)
       .bind(body.archived === false ? 0 : 1, now, viewer.id, task.id).run();
     return answer();
   }

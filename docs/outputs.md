@@ -15,6 +15,7 @@ of the plan to another service.
 | [`trip-apps`](#trip-apps) | App | Phones, offline | [trip-apps.md](trip-apps.md) |
 | [`grocery-app`](#grocery-app) | App | Phones, offline | Comes with the hub: [grocery-app.md](grocery-app.md) |
 | [`household`](#household) | App | Phones and the hub page | Comes with the hub, with the household database |
+| [`house-app`](#house-app) | App | Phones | Comes with the hub, with the household database: [houses.md](houses.md) |
 | [`game-apps`](#game-apps) | App | Any browser | Your own pages: [games.md](games.md#a-games-app) |
 | [`google-calendar`](#google-calendar) | Push | Event descriptions in Google Calendar | Below |
 | [`grocery-email`](#grocery-email) | Push | An email of the shopping list | Below |
@@ -144,6 +145,12 @@ See [grocery-app.md](grocery-app.md).
 rooms and movies. Adults change anything; everyone else can look and tick chores. It works
 on a phone and from the hub page's Household button. See
 [inputs.md](inputs.md#household).
+
+## house-app
+
+`/house/` keeps each house's record (its systems, parts, measurements, people and what went
+wrong) and plans its upkeep from built-in guides, as ordinary house tasks that every
+screen shows on the house's card. A house's card opens it. See [houses.md](houses.md).
 
 ## game-apps
 

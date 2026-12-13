@@ -463,6 +463,68 @@ export const MIGRATIONS = [
       `CREATE INDEX IF NOT EXISTS play_push_member ON play_push (member)`,
     ],
   },
+  {
+    // v2.34: the house app (house.js). A house's systems, with their facts; the parts,
+    // measurements, rooms, people and notes recorded for it; and what went wrong.
+    // Tasks a guide planned carry the system and routine; `pinned` once someone edits
+    // one by hand, so re-planning leaves it alone. A project can wait on another task.
+    version: 17,
+    statements: [
+      `CREATE TABLE IF NOT EXISTS house_systems (
+         id TEXT PRIMARY KEY,
+         place_id TEXT NOT NULL REFERENCES places(id),
+         guide TEXT NOT NULL,
+         label TEXT,
+         facts TEXT NOT NULL DEFAULT '{}',
+         extra TEXT NOT NULL DEFAULT '[]',
+         notes TEXT,
+         archived INTEGER NOT NULL DEFAULT 0,
+         created_at INTEGER NOT NULL,
+         created_by TEXT,
+         updated_at INTEGER NOT NULL,
+         updated_by TEXT
+       )`,
+      `CREATE INDEX IF NOT EXISTS house_systems_place ON house_systems (place_id, archived)`,
+      `CREATE TABLE IF NOT EXISTS house_items (
+         id TEXT PRIMARY KEY,
+         place_id TEXT NOT NULL REFERENCES places(id),
+         system_id TEXT,
+         kind TEXT NOT NULL,
+         name TEXT NOT NULL,
+         value TEXT,
+         url TEXT,
+         notes TEXT,
+         private INTEGER NOT NULL DEFAULT 0,
+         sort INTEGER NOT NULL DEFAULT 0,
+         archived INTEGER NOT NULL DEFAULT 0,
+         created_at INTEGER NOT NULL,
+         updated_at INTEGER NOT NULL,
+         updated_by TEXT
+       )`,
+      `CREATE INDEX IF NOT EXISTS house_items_place ON house_items (place_id, kind, archived)`,
+      `CREATE TABLE IF NOT EXISTS house_history (
+         id TEXT PRIMARY KEY,
+         place_id TEXT NOT NULL REFERENCES places(id),
+         system_id TEXT,
+         title TEXT NOT NULL,
+         happened TEXT,
+         fix TEXT,
+         solved INTEGER NOT NULL DEFAULT 0,
+         notes TEXT,
+         archived INTEGER NOT NULL DEFAULT 0,
+         created_at INTEGER NOT NULL,
+         updated_at INTEGER NOT NULL,
+         updated_by TEXT
+       )`,
+      `CREATE INDEX IF NOT EXISTS house_history_place ON house_history (place_id, archived)`,
+      `ALTER TABLE tasks ADD COLUMN system_id TEXT`,
+      `ALTER TABLE tasks ADD COLUMN rule_id TEXT`,
+      `ALTER TABLE tasks ADD COLUMN plan_key TEXT`,
+      `ALTER TABLE tasks ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE tasks ADD COLUMN blocked_by TEXT`,
+      `CREATE INDEX IF NOT EXISTS tasks_system ON tasks (system_id)`,
+    ],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

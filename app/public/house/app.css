@@ -1,0 +1,92 @@
+/* The house app. Runs on old Android WebViews too: no CSS inset, no flexbox gap. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0c0e0d; color: #eef2ef; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+a { color: #86efac; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.top a, .top span { font: 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+.top span { color: #9aa39d; }
+main { max-width: 760px; margin: 0 auto; padding: 16px 16px 80px; }
+h1 { font-size: 28px; letter-spacing: -.02em; margin: 4px 0 2px; }
+h1 .icon { margin-right: 8px; }
+h2 { font: 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; color: #9aa39d; margin: 26px 0 10px; }
+h2 button, h2 .btn { float: right; margin-top: -6px; }
+.muted { color: #9aa39d; }
+.small { font-size: 14px; }
+.back { display: inline-block; margin-bottom: 6px; font-size: 14px; }
+
+.unlock { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(134,239,172,.08); border: 1px solid rgba(134,239,172,.25); }
+.unlock b { color: #86efac; }
+.unlock .chips { margin-top: 8px; }
+
+.card { display: block; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: #151917; border: 1px solid rgba(255,255,255,.08); color: inherit; }
+.card .title { font-size: 19px; font-weight: 700; }
+.card .line { color: #9aa39d; font-size: 14px; margin-top: 2px; }
+.card .line b { color: #86efac; font-weight: 600; }
+.card.place .title { font-size: 22px; }
+
+.row { display: flex; align-items: center; padding: 11px 12px; border-radius: 12px; background: #151917; border: 1px solid rgba(255,255,255,.06); margin-bottom: 8px; color: inherit; }
+.row .main { flex: 1; min-width: 0; }
+.row .main b { display: block; font-weight: 600; }
+.row .main span { display: block; color: #9aa39d; font-size: 14px; }
+.row .icon { font-size: 22px; width: 34px; flex: none; }
+.row .side { flex: none; margin-left: 10px; text-align: right; color: #9aa39d; font-size: 14px; }
+.row.overdue .side { color: #fca5a5; }
+.row.soon .side { color: #fde68a; }
+.row.locked { opacity: .75; }
+.row.locked .main b { color: #c7cdc9; font-weight: 500; }
+.row.off { opacity: .45; }
+.row.waiting { opacity: .6; }
+
+.btn { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: transparent; font-size: 14px; }
+.btn.go { background: #86efac; border-color: #86efac; color: #052e16; font-weight: 700; }
+.btn.small { padding: 5px 11px; font-size: 13px; }
+.btn.danger { border-color: rgba(252,165,165,.5); color: #fca5a5; }
+.btn[disabled] { opacity: .4; }
+.done { margin-left: 10px; padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(134,239,172,.5); background: transparent; color: #86efac; font-size: 14px; flex: none; }
+
+.chips { display: flex; flex-wrap: wrap; margin: 0 -4px; }
+.chips > * { margin: 4px; }
+.chip { padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: #151917; font-size: 14px; }
+.chip.on { border-color: #86efac; background: rgba(134,239,172,.16); color: #dcfce7; }
+.chip.assumed { border-style: dashed; border-color: rgba(134,239,172,.6); color: #bbf7d0; }
+.chip small { color: #9aa39d; margin-left: 4px; }
+
+.field { margin: 0 0 14px; }
+.field label { display: block; font-size: 14px; color: #c7cdc9; margin-bottom: 5px; }
+.field label em { font-style: normal; color: #86efac; font-size: 12px; margin-left: 6px; }
+.field .hint { font-size: 13px; color: #7d857f; margin-top: 4px; }
+.field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: #101311; }
+.field textarea { min-height: 80px; resize: vertical; }
+.field input::placeholder { color: #7d857f; }
+.field input.assumed::placeholder { color: #86efac; opacity: .8; }
+.field .check { display: inline-flex; align-items: center; font-size: 14px; color: #c7cdc9; }
+.field .check input { width: auto; margin-right: 8px; }
+.pair { display: flex; margin: 0 -5px; }
+.pair > * { flex: 1; margin: 0 5px; }
+
+.note-box { padding: 12px 14px; border-radius: 12px; background: #151917; border: 1px solid rgba(255,255,255,.06); color: #c7cdc9; font-size: 15px; margin-bottom: 8px; white-space: pre-wrap; }
+.note-box b { display: block; color: #eef2ef; margin-bottom: 2px; }
+.private { color: #9aa39d; letter-spacing: .1em; }
+.reveal { background: none; border: 0; color: #86efac; font-size: 13px; padding: 0 0 0 6px; }
+
+.error { margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); }
+.empty { color: #7d857f; font-size: 15px; padding: 4px 2px 8px; }
+.groups h3 { font-size: 13px; color: #9aa39d; font-weight: 600; margin: 16px 0 6px; }
+.pick { display: flex; align-items: center; width: 100%; text-align: left; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: #151917; margin-bottom: 8px; }
+.pick .icon { font-size: 22px; width: 34px; }
+.pick span { display: block; color: #9aa39d; font-size: 13px; }
+
+.sheet-back { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(0,0,0,.55); display: none; z-index: 10; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: #151917; border-radius: 18px 18px 0 0; padding: 18px 18px 26px; padding-bottom: calc(26px + env(safe-area-inset-bottom)); display: none; z-index: 11; max-width: 760px; margin: 0 auto; }
+.sheet.shown, .sheet-back.shown { display: block; }
+.sheet h3 { margin: 0 0 14px; font-size: 20px; }
+.sheet .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+.sheet .actions > div > * { margin-left: 8px; }
+
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #eef2ef; color: #0c0e0d; padding: 10px 16px; border-radius: 999px; font-size: 15px; display: none; z-index: 20; white-space: nowrap; }
+.toast.shown { display: block; }
+.sheet.shown ~ .toast { bottom: auto; top: 24px; top: calc(24px + env(safe-area-inset-top)); }
+.toast button { background: none; border: 0; color: #166534; font-weight: 700; margin-left: 10px; padding: 0; }
