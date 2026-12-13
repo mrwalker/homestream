@@ -5,6 +5,13 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.34.1: the house app spreads out new tasks
+
+**A house's new systems no longer bring all their first tasks due on one day.** Each starts
+on its own day of the next fortnight. Yearly routines say "every year", not "every 12
+months". The app no longer logs an error when the hub refuses a change (the demo); it
+shows why.
+
 ## v2.34.0: the house app
 
 **A house app at `/house/`** keeps each house's record and plans its upkeep. Record each

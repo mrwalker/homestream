@@ -46,7 +46,7 @@ const UNITS = ["day", "week", "month", "year"];
 // The guides a house is offered first, with what each would keep.
 const SUGGESTED = ["hvac", "water-heater", "smoke-co", "extinguisher", "dryer", "gutters", "paperwork"];
 // Bump when guides.js changes what it plans: every system is re-planned on the next read.
-export const GUIDES_VERSION = "2026-12-13.2";
+export const GUIDES_VERSION = "2026-12-13.3";
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 

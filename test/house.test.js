@@ -6,6 +6,7 @@ import { cleanSystem, placeSummary } from "../app/worker/house/house.js";
 import { handleHousehold } from "../app/worker/household.js";
 import { byId } from "../app/worker/components/index.js";
 import { memoryD1, ctxWith, HUB, NO_SQLITE } from "./helpers.js";
+import { daysBetween } from "../app/worker/util.js";
 
 const D1 = { skip: NO_SQLITE };
 const BASE = "https://hub.example.com/api/household";
@@ -91,6 +92,8 @@ test("a 4-inch filter is changed every 6 months; a 1-inch one monthly; pets make
   assert.equal(filter({}), "every 6 months");
   assert.equal(filter({ filterDepth: "1" }), "every month");
   assert.equal(filter({ filterDepth: "4", pets: "yes" }), "every 3 months");
+  // Twelve months reads, and repeats, as a year.
+  assert.equal(review(GUIDE_BY_ID.fridge, {}).routines.find(r => r.id === "coils").schedule, "every year");
   assert.equal(review(GUIDE_BY_ID.hvac, { filterSize: "20x25x4", filterRating: "MERV 11" }).routines[0].title,
     "Change the AC filter (20x25x4 MERV 11)");
   assert.equal(review(GUIDE_BY_ID.hvac, {}, "upstairs AC").routines[0].title, "Change the upstairs AC filter");
@@ -127,8 +130,12 @@ test("new repeating routines start a few days apart; one with a last date follow
   const tasks = planTasks({ id: "sys-hvac0001", facts: {} }, GUIDE_BY_ID.hvac, TODAY);
   const filter = tasks.find(t => t.ruleId === "filter");
   const drain = tasks.find(t => t.ruleId === "drain");
-  assert.equal(filter.due, "2027-06-28");
-  assert.equal(drain.due, "2027-07-02");
+  // A week out, plus the system's own day in the next fortnight; then 4 days apart.
+  const first = daysBetween(TODAY, filter.due);
+  assert.ok(first >= 7 && first <= 20, filter.due);
+  assert.equal(daysBetween(filter.due, drain.due), 4);
+  const other = planTasks({ id: "sys-hvac0002", facts: {} }, GUIDE_BY_ID.hvac, TODAY).find(t => t.ruleId === "filter");
+  assert.notEqual(other.due, filter.due);
   assert.equal(filter.id, taskId("sys-hvac0001", "filter"));
   const septic = planTasks({ id: "sys-septic01", facts: { lastPumped: "2025-09-10" } }, GUIDE_BY_ID.septic, TODAY);
   assert.equal(septic[0].due, "2028-09-10");
@@ -186,7 +193,7 @@ test("saving a system plans its routines into the house's tasks", D1, async () =
   assert.deepEqual(guideTasks(snap, "sys-hvac0001").map(t => t.ruleId).sort(), ["cool-tuneup", "drain", "filter", "thermostat", "thermostat"]);
   const filter = snap.tasks.find(t => t.ruleId === "filter");
   assert.equal(filter.title, "Change the upstairs AC filter (16x25x1)");
-  assert.deepEqual([filter.repeatEvery, filter.repeatUnit, filter.dueDate], [6, "month", "2027-06-28"]);
+  assert.deepEqual([filter.repeatEvery, filter.repeatUnit, filter.dueDate], [6, "month", "2027-07-01"]);
   assert.equal(snap.places[0].kept, 4);
   // They're ordinary household tasks, so screens show them.
   const all = await get(env, "");
