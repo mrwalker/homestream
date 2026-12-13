@@ -9,7 +9,10 @@ channel:
 - **grocery:** the list.
 - **pet portraits:** each pet over its whole photo, with its name, age and what's next for it.
 - **birds:** each bird at the feeder over its whole photo, with where and when it came.
-- **everything else:** its glance.
+- **everything else:** its glance, over its photo when it has one (an escape room's picture,
+  a movie's poster).
+
+Every photo is shown whole over a blurred copy of itself, never cropped.
 
 By default it shows three album photos between every other card (`outputs.tizen-tv.stream`
 in `family.yaml` changes that).

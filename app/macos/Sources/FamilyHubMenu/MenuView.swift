@@ -335,17 +335,13 @@ struct CardView: View {
     }
 }
 
-/// A photo from the family album, filling the card, with its date.
+/// A photo from the family album, whole, with its date.
 struct PhotoCardView: View {
     let card: Card
     let image: NSImage
 
     var body: some View {
-        Image(nsImage: image)
-            .resizable()
-            .scaledToFill()
-            .frame(width: CardRotator.size.width, height: CardRotator.size.height)
-            .clipped()
+        WholePhoto(image: image)
             .overlay(alignment: .bottomLeading) {
                 if !card.glance.headline.isEmpty {
                     Text(card.glance.headline)
@@ -526,12 +522,8 @@ struct GlanceCardView: View {
     let highlighted: Bool
 
     var body: some View {
-        if let image {
-            Image(nsImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: CardRotator.size.width, height: CardRotator.size.height)
-                .clipped()
+        if let image, !card.glance.art {
+            WholePhoto(image: image)
                 .overlay {
                     LinearGradient(colors: [.clear, .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
                 }
@@ -550,10 +542,18 @@ struct GlanceCardView: View {
                 }
                 Spacer(minLength: 8)
                 HStack(alignment: .center, spacing: 12) {
-                    if let emoji = card.glance.emoji {
+                    if image == nil, let emoji = card.glance.emoji {
                         Text(emoji).font(.system(size: 38))
                     }
                     text
+                    if let image {
+                        // Artwork (glance.art): whole, beside the text, as the TVs draw it.
+                        Spacer(minLength: 0)
+                        Image(nsImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 120, height: 120)
+                    }
                 }
                 Spacer(minLength: 8)
             }
@@ -588,6 +588,30 @@ struct GlanceCardView: View {
 }
 
 // ─── shared pieces ──────────────────────────────────────────────────────────
+
+/// A photo whole, centered over a blurred copy of itself that fills the card: how every
+/// card's photo is drawn, so nothing is cropped (docs/stream.md#images).
+struct WholePhoto: View {
+    let image: NSImage
+    var size = CardRotator.size
+
+    var body: some View {
+        ZStack {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: size.width, height: size.height)
+                .blur(radius: 18, opaque: true)
+                .overlay(Color.black.opacity(0.35))
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size.width, height: size.height)
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+    }
+}
 
 /// The small capitals used over each group: "TODAY", "LEADERBOARD".
 struct SectionLabel: View {

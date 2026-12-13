@@ -37,7 +37,8 @@ outputs:
 Every screen can show every component, because every card has a
 [glance](stream.md#the-card-contract). The table says how each screen draws each one:
 **full** means its own layout for that component, and **glance** means the headline, detail
-line, and photo.
+line, and photo. Every screen draws a card's photo whole, over a blurred copy of itself,
+and never crops it ([stream.md](stream.md#how-screens-draw-an-image)).
 
 | Component | Hub page | Roku, Samsung TV | Mac panel | Widget (medium, large) | Widget (small, lock screen) |
 |-----------|----------|------|-----------|------------------------|-----------------------------|
@@ -57,7 +58,8 @@ line, and photo.
 | `games` | full: the picture, headline and lines, a link to the game's app | glance, with the picture | glance | glance | – |
 | `workouts` | full | glance | glance | glance | – |
 
-The Echo Show draws every component from its glance, its photo filling the screen.
+The Echo Show draws every component from its glance, its photo whole over a blurred copy
+that fills the screen.
 
 The smallest widgets have room for one thing, so they stay on `today` unless you point them
 at another component.

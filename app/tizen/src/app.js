@@ -118,12 +118,8 @@
     return (need ? image(need) : Promise.resolve(null)).then(function (src) {
       var back = document.getElementById(state.front === 0 ? "slide-b" : "slide-a");
       var front = document.getElementById(state.front === 0 ? "slide-a" : "slide-b");
-      // Photos and portraits (pets, houses, birds) are shown whole (render() draws them);
-      // other cards fill the screen with their image.
-      // Artwork (glance.art: a Pokémon, a character) is drawn whole beside the text too, not cropped to fill.
-      var whole = card.component === "photos" || card.component === "pet-portraits" || card.component === "house-portraits" ||
-        card.component === "birds" || !!(card.glance && card.glance.art);
-      back.style.backgroundImage = src && !whole ? 'url("' + src + '")' : "";
+      // render() draws the card's image: a photo whole over a blurred copy of itself (whole()),
+      // artwork (glance.art) whole beside the text. Nothing is cropped (docs/stream.md#images).
       back.innerHTML = render(card, !!src, src);
       drift(back);
       back.className = "slide shown";
@@ -163,8 +159,8 @@
     switch (card.component) {
       case "today": return today(card, d);
       case "photos": return photo(card, src);
-      case "trips": return trip(card, d, false, hasImage);
-      case "past-trips": return trip(card, d, true, hasImage);
+      case "trips": return trip(card, d, false, src);
+      case "past-trips": return trip(card, d, true, src);
       case "grocery": return grocery(card, d);
       case "pet-portraits":
       case "house-portraits":
@@ -196,7 +192,17 @@
     return html + "</div>";
   }
 
-  /** The whole photo, centered over a blurred copy of itself, so portrait photos aren't cropped. */
+  /**
+   * A photo whole, centered over a blurred copy of itself that fills the screen: how every
+   * card's photo is drawn, so nothing is cropped. `full` uses the whole screen; without
+   * it the photo stops above the photos card's strip.
+   */
+  function whole(src, full) {
+    return '<div class="backdrop" style="background-image:url(&quot;' + src + '&quot;)"></div>' +
+      '<div class="whole' + (full ? " full" : "") + '" style="background-image:url(&quot;' + src + '&quot;)"></div>';
+  }
+
+  /** An album photo, whole, with the strip along the bottom. */
   function photo(card, src) {
     var today = todayCard();
     var nextEvent = today && today.glance ? today.glance.headline : "";
@@ -205,13 +211,12 @@
     if (nextEvent) bits.push('<span class="sep">·</span><span>' + esc(nextEvent) + "</span>");
     if (tripCard) bits.push('<span class="sep">·</span><span>' + esc(tripCard.title + " " + tripCard.glance.headline) + "</span>");
     var when = card.glance && card.glance.headline ? '<span class="sep">·</span><span class="small">' + esc(card.glance.headline) + "</span>" : "";
-    var pic = src ? '<div class="backdrop" style="background-image:url(&quot;' + src + '&quot;)"></div>' +
-      '<div class="whole" style="background-image:url(&quot;' + src + '&quot;)"></div>' : "";
+    var pic = src ? whole(src, false) : "";
     return pic + '<div class="strip">' + bits.join("") + when + "</div>";
   }
 
-  function trip(card, d, past, hasImage) {
-    var html = (hasImage ? '<div class="shade"></div>' : "") + '<div class="inner">';
+  function trip(card, d, past, src) {
+    var html = (src ? whole(src, true) + '<div class="shade"></div>' : "") + '<div class="inner">';
     html += '<div class="label">' + (past ? "Past trip" : d.status === "active" ? "Happening now" : "Coming up") + "</div>";
     if (!past) html += '<div class="huge" style="margin-top:20px">' + esc(card.glance.headline) + "</div>";
     html += '<div class="big" style="margin-top:20px">' + esc(d.name || card.title) + "</div>";
@@ -240,8 +245,7 @@
   /** A pet over its whole photo, with its name, age and what's next for it along the bottom. */
   function portrait(card, d, src) {
     var pet = d.pet || d.place || d.bird || {};   // a pet, a house, or a bird at the feeder
-    var pic = src ? '<div class="backdrop" style="background-image:url(&quot;' + src + '&quot;)"></div>' +
-      '<div class="whole full" style="background-image:url(&quot;' + src + '&quot;)"></div>' : '<div class="no-photo"></div>';
+    var pic = src ? whole(src, true) : '<div class="no-photo"></div>';
     var html = pic + '<div class="shade pet-shade"></div><div class="pet">' +
       '<div class="pet-name">' + esc(pet.name || (card.glance && card.glance.headline)) + "</div>";
     var about = d.pet ? [pet.species, pet.age].filter(Boolean).join(" · ") :
@@ -269,12 +273,14 @@
     return html + "</div></div>";
   }
 
+  /** Any other card from its glance: a photo whole behind the text along the bottom, or artwork whole beside it. */
   function glance(card, hasImage, src) {
     var g = card.glance || {};
     var art = g.art && src;
+    var photo = src && !art;
     var colors = (g.colors || []).map(function (c) { return '<span style="background:' + esc(c) + '"></span>'; }).join("");
-    return (art ? '<img class="glance-art" src="' + esc(src) + '" alt="">' : hasImage ? '<div class="shade bottom"></div>' : "") +
-      '<div class="glance' + (art ? " with-art" : "") + '">' +
+    return (art ? '<img class="glance-art" src="' + esc(src) + '" alt="">' : photo ? whole(src, true) + '<div class="shade bottom"></div>' : "") +
+      '<div class="glance' + (art ? " with-art" : photo ? " on-photo" : "") + '">' +
       '<div class="label">' + esc(card.title) + "</div>" +
       (g.emoji ? '<div class="big" style="margin-top:24px">' + esc(g.emoji) + "</div>" : "") +
       '<div class="big" style="margin-top:24px">' + esc(g.headline) + "</div>" +

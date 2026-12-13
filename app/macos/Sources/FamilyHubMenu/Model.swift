@@ -52,15 +52,18 @@ struct Card: Decodable, Identifiable {
         let headline: String
         let detail: String
         let image: String?
+        /// The image is artwork on a clear background (a sprite): drawn whole beside the text.
+        let art: Bool
         let emoji: String?
         let colors: [String]
 
-        private enum Keys: String, CodingKey { case headline, detail, image, emoji, colors }
+        private enum Keys: String, CodingKey { case headline, detail, image, art, emoji, colors }
 
         init(headline: String) {
             self.headline = headline
             detail = ""
             image = nil
+            art = false
             emoji = nil
             colors = []
         }
@@ -70,6 +73,7 @@ struct Card: Decodable, Identifiable {
             headline = c.value(.headline) ?? ""
             detail = c.value(.detail) ?? ""
             image = c.value(.image).flatMap { (s: String) in s.isEmpty ? nil : s }
+            art = c.value(.art) ?? false
             emoji = c.value(.emoji).flatMap { (s: String) in s.isEmpty ? nil : s }
             colors = c.list(.colors)
         }

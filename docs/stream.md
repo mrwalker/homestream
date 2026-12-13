@@ -177,8 +177,8 @@ And every card has a `glance`:
 |-------|------|
 | `headline` | The one thing to read: "12 days", "Soccer practice", "8 items" |
 | `detail` | One supporting line |
-| `image` | Optional. A photo that can fill the card. |
-| `art` | Optional. `true` when `image` is artwork on a clear background (a sprite): draw it whole, not cropped to fill the card |
+| `image` | Optional. A photo for the card. Screens show it whole, never cropped ([below](#how-screens-draw-an-image)). |
+| `art` | Optional. `true` when `image` is artwork on a clear background (a sprite): draw it whole beside the text, with no blurred copy behind it |
 | `emoji` | Optional. A single emoji that stands for the card. |
 | `colors` | Optional. Member colors that belong on the card. |
 
@@ -225,6 +225,23 @@ GET /api/stream/image/<card id>
 
 Photos come back as JPEGs about 1536 px on the long side. The album link and the trip
 folders stay on the server.
+
+### How screens draw an image
+
+A card's image can be any shape: a portrait photo of the dog, a landscape trip hero, a 2:3
+movie poster, a square escape-room picture with the room's name on it. So no screen crops
+one. Every screen draws a card's image the same way, at every size:
+
+- **A photo** is shown whole, centered, over a blurred copy of itself that fills the rest
+  of the card (or the screen). Text goes over it on a shade, along the bottom where the
+  layout allows. A screen that can't blur uses a soft copy instead: the photo decoded tiny
+  and enlarged (the Roku, the iPhone widget), or a dimmed one (an older Echo Show).
+- **Artwork** (`art: true`) is shown whole beside the text, on a plain background, with no
+  blurred copy.
+
+This holds for a card's tile in a list or a grid (the hub page's trip tiles, escape rooms
+and movie posters) as well as for a card on a full screen. The one exception is the Mac
+panel's trip banner, a strip 74 points tall above the countdown, which fills its strip.
 
 ## How screens rotate
 

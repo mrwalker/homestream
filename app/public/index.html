@@ -205,15 +205,24 @@
     .view-toggle:hover { color: var(--text); border-color: #aaa; }
     .muted-note { color: var(--muted); font-size: 14px; padding: 20px 0; }
 
+    /* ── A card's photo, whole (wholePic) ─────────────────────────── */
+    /* Every card's photo is shown whole over a blurred copy of itself that fills its box,
+       never cropped (docs/stream.md#images). The box sets position and size. */
+    .whole-pic { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; }
+    .whole-pic img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    .whole-pic .whole-blur { object-fit: cover; filter: blur(20px) brightness(.55); transform: scale(1.15); }
+    .whole-pic .whole-sharp { object-fit: contain; }
+
     /* ── Trip cards ──────────────────────────────────────────────── */
     .tc {
+      position: relative;
       border-radius: var(--radius); overflow: hidden; cursor: pointer;
       background-color: var(--accent); background-image: linear-gradient(135deg, var(--accent), #7c3aed);
       background-size: cover; background-position: center;
       color: #fff; box-shadow: var(--shadow);
     }
     .tc-body {
-      min-height: 220px; padding: 18px 20px;
+      position: relative; min-height: 220px; padding: 18px 20px;
       display: flex; flex-direction: column; justify-content: flex-end;
     }
     .tc-photo .tc-body { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,.2) 40%, rgba(0,0,0,.78) 100%); }
@@ -853,9 +862,8 @@
     .mv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 14px; }
     .mv-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .mv-poster { position: relative; height: 240px; background: linear-gradient(160deg, #be185d, #1e1b4b); overflow: hidden; }
-    .mv-poster img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
     .mv-poster .mv-kind { position: absolute; left: 10px; bottom: 8px; font-size: 26px; }
-    .mv-poster img + .mv-kind { display: none; }
+    .mv-poster .whole-pic + .mv-kind { display: none; }
     .mv-format { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.7); color: #fde68a; font-size: 11px; font-weight: 800;
       letter-spacing: .06em; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; }
     .mv-body { padding: 10px 12px 12px; }
@@ -872,7 +880,6 @@
     .er-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-gap: 14px; }
     .er-tile { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .er-pic { position: relative; height: 150px; background: linear-gradient(135deg, #4f46e5, #0f172a); overflow: hidden; }
-    .er-pic img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
     .er-pic-shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.75) 100%); }
     .er-pic-name { position: absolute; left: 12px; right: 12px; bottom: 10px; color: #fff; font-size: 18px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
     .er-pic-badge { position: absolute; top: 10px; right: 10px; }
@@ -1895,6 +1902,23 @@ function buildPortraits(container) {
 }
 
 /** Fills the screen below the tabs, whatever the header's height on this screen. */
+/**
+ * A card's photo whole, over a blurred copy of itself that fills its box: how every card's
+ * photo is drawn, never cropped (docs/stream.md#images). `lazy` for a grid of them. A photo
+ * that won't load takes itself out, so the box's own background shows.
+ */
+function wholePic(src, lazy) {
+  if (!src) return "";
+  const img = cls => `<img class="${cls}" src="${esc(src)}" alt=""${lazy ? ' loading="lazy"' : ""}` +
+    ` onerror="var p=this.parentNode;if(p&&p.parentNode)p.parentNode.removeChild(p)">`;
+  return `<div class="whole-pic">${img("whole-blur")}${img("whole-sharp")}</div>`;
+}
+
+/** Changes the photo a box's wholePic shows. */
+function setWholePic(box, src) {
+  Array.prototype.forEach.call(box.querySelectorAll(".whole-pic img"), img => { img.src = src; });
+}
+
 function fitPortrait() {
   Array.prototype.forEach.call(document.querySelectorAll(".portrait, .photo-frame"), frame => {
     if (frame.closest(".mod-hidden")) return;
@@ -2585,7 +2609,7 @@ function renderTripList(component, el, focusId, focusCard) {
       if (el.parentNode && el.closest(".mod-hidden")) return;
       const next = album[++n % album.length];
       const img = new Image();
-      img.onload = () => { spot.style.backgroundImage = `url("${next}")`; };
+      img.onload = () => setWholePic(spot, next);
       img.src = next;
     }, TRIP_SLIDE_MS);
   }
@@ -2617,7 +2641,6 @@ function tripCardEl(card, spot) {
   const app = TRIP_APPS[d.trip];
   const el = document.createElement("div");
   el.className = "tc" + (spot ? " tc-spot" : "") + (g.image ? " tc-photo" : "");
-  if (g.image) el.style.backgroundImage = `url("${g.image}")`;
   const dot = (name, color, size) =>
     `<span class="mdot" style="width:${size}px;height:${size}px;background:${esc(color)}">${esc((name || "?")[0])}</span>`;
   const who = (d.who || []).filter(id => MEMBER_COLORS[id]).map(id => mdot(id, spot ? 24 : 18)).join("");
@@ -2631,7 +2654,7 @@ function tripCardEl(card, spot) {
   const highlights = (d.album ? `<span class="tc-chip">📷 ${d.album.count} photo${d.album.count === 1 ? "" : "s"}</span>` : "") +
     (past ? (d.highlights || []).slice(0, spot ? 8 : 3)
       .map(h => `<span class="tc-chip">${esc(h.emoji || "")} ${esc(h.label)}</span>`).join("") : "");
-  el.innerHTML = `<div class="tc-body">
+  el.innerHTML = wholePic(g.image) + `<div class="tc-body">
     ${past ? "" : `<span class="tc-badge">${d.status === "active" ? "Happening now" : "Coming up"}</span>`}
     <div class="tc-count">${past ? esc(g.emoji || "✈️") : esc(g.headline)}</div>
     <div class="tc-name">${!past && g.emoji ? esc(g.emoji) + " " : ""}${esc(d.name)}</div>
@@ -2839,7 +2862,7 @@ function renderEscapeRooms(rooms, kept, el) {
     } else {
       badge = `<span class="er-time-badge failed">✗ ${esc(room.failNote || 'Not solved')}</span>`;
     }
-    const pic = kept && room.imageUrl ? `<img src="/api/household/image/rooms/${encodeURIComponent(room.id)}?v=${encodeURIComponent(room.imageVersion || '')}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    const pic = kept && room.imageUrl ? wholePic(`/api/household/image/rooms/${encodeURIComponent(room.id)}?v=${encodeURIComponent(room.imageVersion || '')}`, true) : '';
     const dots = (room.who || []).filter(Boolean).map(id => mdot(id, 20)).join('');
     const trip = room.trip ? escapeState.trips.find(t => t.id === room.trip && !t.archived) : null;
     html += `<div class="er-tile${isFastest ? ' er-card-fastest' : ''}">
@@ -2990,7 +3013,7 @@ function renderMovies() {
           title="${esc(mem.name)}">${mark === 'want' ? '★' : mark === 'seen' ? '✓' : esc(mem.name[0])}</button>`;
       }).join('');
       html += `<div class="mv-card">
-        <div class="mv-poster">${m.imageUrl ? `<img src="/api/household/image/movies/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.imageVersion || '')}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        <div class="mv-poster">${m.imageUrl ? wholePic(`/api/household/image/movies/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.imageVersion || '')}`, true) : ''}
           <span class="mv-kind">${m.kind === 'show' ? '📺' : '🍿'}</span>
           ${m.format ? `<span class="mv-format">${esc(m.format)}</span>` : ''}</div>
         <div class="mv-body">
