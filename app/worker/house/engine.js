@@ -4,7 +4,12 @@
  *
  *   answers(guide, facts)            → { key: { value, assumed } }   every question's value
  *   review(guide, facts, label)      → { routines, kept, locked, unlocks }
- *   planTasks(system, guide, today)  → the tasks the system wants (house.js stores them)
+ *   planTasks(system, guide, today, ctx) → the tasks the system wants (house.js stores them)
+ *
+ * A vehicle's routines can also run on miles (vehicle-guides.js): due at whichever comes
+ * first, the months since it was last done or the miles. `ctx` carries what that needs:
+ *   { miles, perDay, done: { taskId: { date, miles } } }
+ * miles: the odometer now (estimated from the last reading); perDay: how much it's driven.
  *
  * A routine is:
  *   kept    its needs are known (answered, or assumed from a default) and it applies
@@ -16,7 +21,7 @@
  */
 
 import { addInterval } from "../household.js";
-import { addDays } from "../util.js";
+import { addDays, daysBetween } from "../util.js";
 
 /** Every question's value: what was answered, else the guide's default (assumed). */
 export function answers(guide, facts = {}) {
@@ -39,6 +44,7 @@ export function scheduleLabel(r, f) {
   const plural = (n, unit) => (n === 1 ? unit : `${n} ${unit}s`);
   if (r.every) {
     const [n, unit] = years(resolve(r.every, f));
+    if (r.miles) return `every ${Number(resolve(r.miles, f)).toLocaleString("en-US")} miles or ${n === 1 ? `a ${unit}` : `${n} ${unit}s`}`;
     return `every ${plural(n, unit)}`;
   }
   if (r.on) {
@@ -114,7 +120,7 @@ function spread(id) {
  * its schedule (`planKey`) changed. Repeating routines with nothing to go on start a
  * few days apart, so a new system doesn't land everything on one week.
  */
-export function planTasks(system, guide, today) {
+export function planTasks(system, guide, today, ctx = {}) {
   const a = answers(guide, system.facts);
   const f = valuesOf(a);
   const out = [];
@@ -122,8 +128,28 @@ export function planTasks(system, guide, today) {
   for (const r of guide.routines) {
     if ((r.needs ?? []).some(k => !(k in a))) continue;
     if (r.when && !r.when(f)) continue;
-    const base = { ruleId: r.id, title: r.title(f, nameOf(guide, system.label)).slice(0, 80), notes: r.howto ?? null };
-    if (r.every) {
+    const mine = system.jobs && system.jobs[r.id] ? `Your note: ${system.jobs[r.id]}` : null;
+    const notes = [mine, r.howto].filter(Boolean).join("\n\n").slice(0, 500) || null;
+    const kind = r.kind ?? "maintenance";
+    const base = { ruleId: r.id, kind, title: r.title(f, nameOf(guide, system.label)).slice(0, 80), notes };
+    if (r.every && r.miles) {
+      // Whichever comes first: the months since it was last done, or the miles.
+      const [n, unit] = years(resolve(r.every, f));
+      const m = Number(resolve(r.miles, f));
+      const id = taskId(system.id, r.id);
+      const last = ctx.done?.[id] ?? null;
+      const span = n * UNIT_DAYS[unit];
+      let due = last ? addInterval(last.date, n, unit) : addDays(today, Math.min(7 + spread(system.id) + 4 * i, span));
+      const perDay = ctx.perDay > 0 ? ctx.perDay : null;
+      if (last && perDay && ctx.miles != null) {
+        const at = last.miles ?? Math.round(ctx.miles - perDay * daysBetween(last.date, today));
+        const byMiles = addDays(today, Math.max(0, Math.ceil((at + m - ctx.miles) / perDay)));
+        if (byMiles < due) due = byMiles;
+      }
+      if (due < today) due = today;
+      out.push({ ...base, id, every: n, unit, from: "done", due, lead: 14, exact: true, planKey: `miles:${m}:${n}:${unit}:${due}` });
+      i += 1;
+    } else if (r.every) {
       const [n, unit] = years(resolve(r.every, f));
       const last = r.from && /^\d{4}-\d{2}-\d{2}$/.test(f[r.from] ?? "") ? f[r.from] : null;
       const span = n * UNIT_DAYS[unit];
@@ -135,7 +161,7 @@ export function planTasks(system, guide, today) {
     } else if (r.on) {
       for (const md of resolve(r.on, f).filter(Boolean)) {
         out.push({ ...base, id: taskId(system.id, r.id, md), every: 1, unit: "year", from: "due", due: nextOn(md, today),
-                   lead: 14, planKey: `on:${md}` });
+                   lead: kind === "paperwork" ? 30 : 14, planKey: `on:${md}` });
       }
     } else if (r.due) {
       const due = resolve(r.due, f);

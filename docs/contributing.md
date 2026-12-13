@@ -157,6 +157,10 @@ test for any rule that depends on an answer. Changing what an existing guide pla
 `GUIDES_VERSION` in `app/worker/house/house.js`, so every system is re-planned. See
 [houses.md](houses.md).
 
+A vehicle guide is the same, in [`app/worker/house/vehicle-guides.js`](../app/worker/house/vehicle-guides.js),
+with one more thing a routine can say: `miles`, to be due by the mile as well as the month.
+Its tests are in `test/vehicles.test.js`. See [vehicles.md](vehicles.md).
+
 ## The hub page and trip apps
 
 - Plain HTML, CSS, and JS, with no build step.

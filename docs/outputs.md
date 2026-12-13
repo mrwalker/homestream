@@ -16,6 +16,7 @@ of the plan to another service.
 | [`grocery-app`](#grocery-app) | App | Phones, offline | Comes with the hub: [grocery-app.md](grocery-app.md) |
 | [`household`](#household) | App | Phones and the hub page | Comes with the hub, with the household database |
 | [`house-app`](#house-app) | App | Phones | Comes with the hub, with the household database: [houses.md](houses.md) |
+| [`vehicles-app`](#vehicles-app) | App | Phones | Comes with the hub, with the household database: [vehicles.md](vehicles.md) |
 | [`game-apps`](#game-apps) | App | Any browser | Your own pages: [games.md](games.md#a-games-app) |
 | [`google-calendar`](#google-calendar) | Push | Event descriptions in Google Calendar | Below |
 | [`grocery-email`](#grocery-email) | Push | An email of the shopping list | Below |
@@ -49,6 +50,7 @@ and never crops it ([stream.md](stream.md#how-screens-draw-an-image)).
 | `chores` | full: a column per kid, tap a chore to tick it | glance | glance | glance | – |
 | `pet-portraits` | full: the pet full screen over its photo | full | glance | glance | – |
 | `house-portraits` | full: the house full screen over its photo | full | glance | glance | – |
+| `vehicles` | full | full | glance | glance | – |
 | `birds` | full: the bird full screen over its photo | full | glance | glance | – |
 | `photos` | full: the whole photo over a blurred fill, sized to the screen | full | full | full | – |
 | `trips` | full | full | full | full | glance |
@@ -151,6 +153,12 @@ on a phone and from the hub page's Household button. See
 `/house/` keeps each house's record (its systems, parts, measurements, people and what went
 wrong) and plans its upkeep from built-in guides, as ordinary house tasks that every
 screen shows on the house's card. A house's card opens it. See [houses.md](houses.md).
+
+## vehicles-app
+
+`/vehicles/` does the same for the cars, a UTV, the mower and small engines: what's known
+about each, its mileage, and the upkeep its guide keeps, by the mile or the month. A
+vehicle's card opens it. See [vehicles.md](vehicles.md).
 
 ## game-apps
 

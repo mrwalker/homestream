@@ -259,7 +259,7 @@ const tripApps = (Array.isArray(hub.tripApps) ? hub.tripApps : []).map((t, i) =>
   const at = `hub.tripApps[${i}]`;
   if (typeof t?.trip !== "string") fail("family.yaml", `${at}.trip`, "required (the trip's id: on /household/ › Trips, or in trips.yaml)");
   if (!/^\/[a-z0-9-]+\/$/.test(t?.path ?? "")) fail("family.yaml", `${at}.path`, `expected "/<dir>/", got ${JSON.stringify(t?.path)}`);
-  if (["/trip-app/", "/api/", "/household/", "/grocery/", "/play/", "/house/", "/icons/"].includes(t?.path)) fail("family.yaml", `${at}.path`, `${t.path} is reserved by the hub`);
+  if (["/trip-app/", "/api/", "/household/", "/grocery/", "/play/", "/house/", "/vehicles/", "/icons/"].includes(t?.path)) fail("family.yaml", `${at}.path`, `${t.path} is reserved by the hub`);
   if (!ID_RE.test(t?.appId ?? "")) fail("family.yaml", `${at}.appId`, "expected a lowercase id");
   else if (t.appId.length > 40) fail("family.yaml", `${at}.appId`, "longer than 40 characters");
   const extra = strings(t?.guests);
@@ -461,6 +461,7 @@ writeHomeScreen();
 writeGroceryApp();
 writePlayApp();
 writeHouseApp();
+writeVehiclesApp();
 console.log(`Hub site: hub page + ${tripApps.length} trip apps → .generated/site/`);
 
 /**
@@ -548,6 +549,34 @@ function writeHouseApp() {
   }, null, 2) + "\n");
   const sw = join(dir, "sw.js");
   if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, "utf8").replace('"hub-house-v0"', `"hub-house-v${Date.now()}"`));
+}
+
+/**
+ * The vehicles app (/vehicles/, docs/vehicles.md) runs the house app's script and styles
+ * in its vehicles mode, so they're copied in beside its page; the rest as for the house app.
+ */
+function writeVehiclesApp() {
+  const dir = join(SITE, "vehicles");
+  if (!existsSync(join(dir, "index.html"))) return;
+  for (const f of ["app.js", "app.css"]) {
+    if (!existsSync(join(dir, f))) writeFileSync(join(dir, f), readFileSync(join(SITE, "house", f)));
+  }
+  writeFileSync(join(dir, "manifest.webmanifest"), JSON.stringify({
+    name: "Vehicles",
+    short_name: "Vehicles",
+    start_url: "/vehicles/",
+    scope: "/vehicles/",
+    display: "standalone",
+    background_color: "#0c0e0d",
+    theme_color: "#0c0e0d",
+    icons: [
+      { src: "/vehicles/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/vehicles/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/vehicles/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  }, null, 2) + "\n");
+  const sw = join(dir, "sw.js");
+  if (existsSync(sw)) writeFileSync(sw, readFileSync(sw, "utf8").replace('"hub-vehicles-v0"', `"hub-vehicles-v${Date.now()}"`));
 }
 
 /**

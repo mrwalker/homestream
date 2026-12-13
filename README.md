@@ -15,7 +15,7 @@ a wall tablet, phones, the Mac menu bar, and the TV (Roku or Samsung).
 
 These are the made-up Rivera family, the example every new hub starts from.
 
-![How it works: thirteen inputs (Google Calendar, an iCloud album, trips and trip apps, the grocery list, household records, escape rooms, movies, games, notes, Apple Reminders, Strava, Bird Buddy) flow into your hub Worker, which syncs them, has Claude plan the week, and composes one stream of fifteen kinds of card for six screens, five apps and two pushes](docs/images/how-it-works.svg)
+![How it works: thirteen inputs (Google Calendar, an iCloud album, trips and trip apps, the grocery list, household records, escape rooms, movies, games, notes, Apple Reminders, Strava, Bird Buddy) flow into your hub Worker, which syncs them, has Claude plan the week, and composes one stream of sixteen kinds of card for six screens, six apps and two pushes](docs/images/how-it-works.svg)
 
 Everything in the picture is listed in [catalog.yaml](catalog.yaml), which the picture is drawn from.
 
@@ -33,6 +33,7 @@ Every output shows the same thing: a rotating stream of **cards**. Each card com
 | `chores` | Each kid's chores for today, from jobs that rotate weekly, and who's next | Household records, kept on the hub |
 | `pet-portraits` | Each pet full screen over its photo, with what it needs next: a shot, a pill, grooming, a vet visit | Household records and their photos, kept on the hub |
 | `house-portraits` | Each house full screen over its photo, with what it needs next: a service visit, a filter, a fix | Household records and their photos, kept on the hub |
+| `vehicles` | A car, the UTV or the mower when something's close: an oil change by the mile, the registration | Household records, kept on the hub |
 | `photos` | A photo from the family album | iCloud shared album |
 | `trips` | An upcoming trip: countdown, hero photo, quest leaderboard, today's schedule | The hub's trips, trip apps |
 | `past-trips` | A trip you took: highlights and final standings | The hub's trips, trip apps |
@@ -111,6 +112,7 @@ calendars, deploy the hub, schedule the pipeline, and add screens.
 | [Trip apps](docs/trip-apps.md) | Offline trip companions with quests and a leaderboard |
 | [Grocery app](docs/grocery-app.md) | The shared grocery list on a phone, for shopping offline |
 | [House app](docs/houses.md) | Each house's record, and the upkeep built-in guides keep from it |
+| [Vehicles app](docs/vehicles.md) | The cars and equipment, their mileage, and the upkeep by the mile or the month |
 | [Wall tablet](docs/wall-tablet.md) | Kiosk setup and the Google sign-in fix |
 | [Contributing](docs/contributing.md) | Add an input, a component, or an output |
 | [Repository structure](docs/structure.md) | Where things live in this repo |

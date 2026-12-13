@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0e0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vehicles">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<title>Vehicles</title>
+<!--
+  The vehicles app (docs/vehicles.md): the cars, a UTV, the mower and the small engines,
+  what's known about each, and the upkeep the built-in guides keep from it, by the month
+  and by the mile. It runs the house app's script and styles (app/public/house/app.js and
+  app.css, copied here by app/build.mjs) in its vehicles mode: <body data-area="vehicles">.
+  Plain JS, no build; installs on a phone's home screen (sw.js).
+-->
+</head>
+<body data-area="vehicles">
+<div class="top"><a href="/">← Hub</a><span id="who"></span></div>
+<main id="main"><p class="muted">Loading…</p></main>
+<div class="sheet-back" id="sheet-back"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

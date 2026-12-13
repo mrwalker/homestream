@@ -121,6 +121,11 @@ components:
     from: [household]
     summary: Each house over its photo, with filters, gutters and service visits until someone marks them done.
     sample: { emoji: "🏡", headline: "Home", detail: "HVAC filter overdue" }
+  - id: vehicles
+    name: Vehicles
+    from: [household]
+    summary: Each car, the UTV and the mower when something's close, from oil changes by the mile to the registration.
+    sample: { emoji: "🚗", headline: "The minivan", detail: "Change the minivan's oil Friday" }
   - id: photos
     name: Photos
     from: [icloud-album]
@@ -227,6 +232,12 @@ outputs:
     kind: app
     summary: Each house's record, and the upkeep built-in guides plan from it.
     docs: docs/houses.md
+    status: core
+  - id: vehicles-app
+    name: Vehicles app
+    kind: app
+    summary: The cars and equipment, their mileage, and the upkeep by the mile or the month.
+    docs: docs/vehicles.md
     status: core
   - id: game-apps
     name: Game apps

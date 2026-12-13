@@ -21,7 +21,7 @@ import { COMPONENT_IDS, byId, canonical, canonicalList, canonicalKeys } from "./
 import { tripSummaries, heroResponse } from "./trips.js";
 import { albumPhotos, albumSoon, photoById, photoFromAlbum } from "./photos.js";
 import { listGrocery } from "./grocery.js";
-import { loadDueTasks, loadPets, loadPlaces, photoResponse, roomImage, movieImage } from "./household.js";
+import { loadDueTasks, loadPets, loadPlaces, loadVehicles, photoResponse, roomImage, movieImage } from "./household.js";
 import { loadRooms } from "./rooms.js";
 import { loadMovies } from "./movies.js";
 import { gameImageUrl } from "./components/games.js";
@@ -151,6 +151,8 @@ export function makeContext({ request, env, hub, loadEvents, now = new Date(), v
     pets: once(() => loadPets(env)),
     // The places (houses) and their photos, for house-portraits.
     places: once(() => loadPlaces(env)),
+    // The vehicles the vehicles app keeps, for the vehicles component; null without a database.
+    vehicles: once(() => loadVehicles(env)),
     // Each kid's chores today, and the week's jobs; null without a HUB_DB database or chores.
     chores: once(() => loadChoresToday(env, hub, now)),
     // The escape rooms the hub keeps; null without a database or before the old list is imported.
