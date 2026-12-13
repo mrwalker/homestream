@@ -38,7 +38,7 @@ const resolve = (x, f) => (typeof x === "function" ? x(f) : x);
 export function scheduleLabel(r, f) {
   const plural = (n, unit) => (n === 1 ? unit : `${n} ${unit}s`);
   if (r.every) {
-    const [n, unit] = resolve(r.every, f);
+    const [n, unit] = years(resolve(r.every, f));
     return `every ${plural(n, unit)}`;
   }
   if (r.on) {
@@ -96,6 +96,16 @@ export function nextOn(md, today) {
 
 const UNIT_DAYS = { day: 1, week: 7, month: 30, year: 365 };
 
+/** 12 months is a year, 24 months two. */
+const years = ([n, unit]) => (unit === "month" && n % 12 === 0 ? [n / 12, "year"] : [n, unit]);
+
+/** 0 to 13 days, the same for a system every time. */
+function spread(id) {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 14;
+}
+
 /**
  * The tasks a system wants, one per kept routine (one per day for a routine on
  * several days a year):
@@ -114,10 +124,11 @@ export function planTasks(system, guide, today) {
     if (r.when && !r.when(f)) continue;
     const base = { ruleId: r.id, title: r.title(f, nameOf(guide, system.label)).slice(0, 80), notes: r.howto ?? null };
     if (r.every) {
-      const [n, unit] = resolve(r.every, f);
+      const [n, unit] = years(resolve(r.every, f));
       const last = r.from && /^\d{4}-\d{2}-\d{2}$/.test(f[r.from] ?? "") ? f[r.from] : null;
       const span = n * UNIT_DAYS[unit];
-      const due = last ? addInterval(last, n, unit) : addDays(today, Math.min(7 + 4 * i, span));
+      // Each system starts on its own day of the next fortnight, so a house's new systems don't all land on one.
+      const due = last ? addInterval(last, n, unit) : addDays(today, Math.min(7 + spread(system.id) + 4 * i, span));
       out.push({ ...base, id: taskId(system.id, r.id), every: n, unit, from: "done", due: due < today ? today : due,
                  lead: Math.min(7, Math.max(1, Math.round(span / 6))), planKey: `every:${n}:${unit}${last ? `:${last}` : ""}` });
       i += 1;

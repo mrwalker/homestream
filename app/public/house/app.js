@@ -405,7 +405,7 @@
 
   function quickAdd(placeId, guide) {
     var id = rand("sys-", 10);
-    change("/house/systems", { id: id, placeId: placeId, guide: guide, facts: {} }, function () { location.hash = "#system/" + id; });
+    change("/house/systems", { id: id, placeId: placeId, guide: guide, facts: {} }, function () { location.hash = "#system/" + id; }).catch(function () {});
   }
 
   // ─── Sheets ───────────────────────────────────────────────────────────────────
@@ -524,14 +524,14 @@
       (can() ? input("doneOn", "Done on", state.today, { type: "date" }) : "") +
       '<p class="small"><a href="/household/#house">Change its date or how often on /household/</a></p>';
     openSheet(t.title, body, can() ? function (v) {
-      return done(t.id, v.doneOn || state.today).then(closeSheet);
+      return done(t.id, v.doneOn || state.today).then(closeSheet, function () {});
     } : null, { saveLabel: "Done", focus: false });
   }
 
   function done(id, doneOn) {
     var t = find(state.tasks, id);
     return change("/house/tasks/" + id + "/done", { doneOn: doneOn }, function () {
-      toast("Done: " + (t ? t.title : ""), { label: "Undo", fn: function () { change("/house/tasks/" + id + "/undo", {}); } });
+      toast("Done: " + (t ? t.title : ""), { label: "Undo", fn: function () { change("/house/tasks/" + id + "/undo", {}).catch(function () {}); } });
       if (t && !t.repeatEvery && (t.kind === "project" || t.kind === "fix")) again(id);
     });
   }
@@ -583,15 +583,15 @@
     if (!can() && /^(edit-|quick-add|again|reset|add-extra|archive-)/.test(act)) return;
     switch (act) {
       case "task": return openTask(d("id"));
-      case "done": ev.stopPropagation(); return done(d("id"), state.today);
+      case "done": ev.stopPropagation(); return done(d("id"), state.today).catch(function () { /* the toast said why */ });
       case "edit-place": return editPlace(d("id"));
       case "edit-item": return editItem(d("id"), d("place"), d("kind"), d("system"));
       case "edit-history": return editHistory(d("id"), d("place"), d("system"));
       case "edit-project": return editProject(d("id"), d("place"));
       case "quick-add": return quickAdd(d("place"), d("guide"));
       case "again": return again(d("id"));
-      case "again-pick": return change("/house/tasks/" + d("id") + "/again", { every: Number(d("every")), unit: d("unit") }).then(closeSheet);
-      case "reset": return change("/house/tasks/" + d("id") + "/reset", {}).then(closeSheet);
+      case "again-pick": return change("/house/tasks/" + d("id") + "/again", { every: Number(d("every")), unit: d("unit") }).then(closeSheet, function () {});
+      case "reset": return change("/house/tasks/" + d("id") + "/reset", {}).then(closeSheet, function () {});
       case "add-extra": return editExtra(null);
       case "edit-extra": return can() ? editExtra(Number(d("index"))) : null;
       case "show": shown[d("key")] = true; return render();
@@ -599,7 +599,7 @@
       case "archive-system": {
         var s = find(state.systems, d("id"));
         return change("/house/systems", { id: s.id, placeId: s.placeId, guide: s.guide, label: s.label, facts: s.facts, extra: s.extra, notes: s.notes, archived: true },
-          function () { location.hash = "#place/" + encodeURIComponent(s.placeId); });
+          function () { location.hash = "#place/" + encodeURIComponent(s.placeId); }).catch(function () {});
       }
       case "choose": {
         if (!can()) return;
