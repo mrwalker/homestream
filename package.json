@@ -1,6 +1,6 @@
 {
   "name": "homestream",
-  "version": "2.33.2",
+  "version": "2.33.3",
   "description": "Claude Code-powered family coordination hub: a planning pipeline and the hub app it publishes to",
   "license": "MIT",
   "repository": {

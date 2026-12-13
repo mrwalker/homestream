@@ -8,7 +8,8 @@ The hub next to the clock.
   below them [the stream](../../docs/stream.md), one card at a time: a photo from the family
   album, a card for each upcoming trip with its countdown and leaderboard, the grocery list,
   and the rest. Each card stays up for its `dwell`; hover to hold one, or use the arrows and
-  dots. Click a card to open the hub, or a trip's app.
+  dots. Click a card to open the hub, or a trip's app. Photos and posters are shown whole
+  over a blurred copy of themselves, and artwork (a game's character) beside the text.
 - **Rotate:** set Menu bar to "Rotate" in Settings, and the menu bar steps through the
   stream's headlines (photos stay in the panel), changing every 30 seconds.
 - **Offline:** it keeps showing the last stream it got, marked "Offline · as of …".

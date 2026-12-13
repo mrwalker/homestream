@@ -209,7 +209,7 @@ end sub
 
 ' Whether a downloaded file is what a poster is showing now (it's deleted when replaced).
 function isOnScreen(path as string) as boolean
-    for each id in ["petPhoto", "glanceImage", "glanceArt", "tripHero"]
+    for each id in ["petPhoto", "glanceImage", "glanceArt", "tripHero", "photoAPic", "photoBPic"]
         if m.top.findNode(id).uri = path then return true
     end for
     return false
@@ -666,23 +666,32 @@ sub showPhoto(card as object)
     path = m.images[card.id]
     m.images.Delete(card.id)   ' a photo is shown once; its file goes when the poster is reused
     renderPhotoStrip()
-    old = m.backPoster.uri
+    pic = photoPic(m.backPoster)
+    old = pic.uri
     m.photoCard = card
-    m.backPoster.unobserveField("loadStatus")
-    m.backPoster.observeField("loadStatus", "onPosterLoaded")
-    m.backPoster.uri = path
+    pic.unobserveField("loadStatus")
+    pic.observeField("loadStatus", "onPosterLoaded")
+    pic.uri = path
+    m.top.findNode(m.backPoster.id + "Back").uri = path
     if old <> "" and old <> path then DeleteFile(old)
 end sub
 
-' Fades the photo in once it's decoded.
+' The sharp poster in one of the two photo groups (photoA, photoB).
+function photoPic(group as object) as object
+    return m.top.findNode(group.id + "Pic")
+end function
+
+' Fades the photo in once it's decoded, sized to show it whole.
 sub onPosterLoaded()
-    status = m.backPoster.loadStatus
+    pic = photoPic(m.backPoster)
+    status = pic.loadStatus
     if status <> "ready" and status <> "failed" then return
-    m.backPoster.unobserveField("loadStatus")
+    pic.unobserveField("loadStatus")
     if status = "failed" then
         advance()
         return
     end if
+    fitWhole(pic)
 
     if m.showing = "photo" then
         ' Photo to photo: crossfade the posters.
@@ -739,7 +748,7 @@ end sub
 sub renderTripScreen(card as object)
     t = card.data
     past = card.component = "past-trips"
-    m.top.findNode("tripHero").uri = imagePath(card)
+    showWhole(m.top.findNode("tripHero"), m.top.findNode("tripBack"), imagePath(card))
     m.top.findNode("tripTitle").text = valueOr(t.name, card.title)
     place = valueOr(t.resort, "")
     if place = "" then place = valueOr(t.destination, "")
@@ -908,15 +917,7 @@ sub renderPortrait(card as object)
     photo = m.top.findNode("petPhoto")
     back = m.top.findNode("petBack")
     m.top.findNode("petDim").visible = path <> ""
-    if photo.uri <> path then
-        ' Hidden until it's loaded and sized (onPetPhoto).
-        photo.opacity = 0
-        back.opacity = 0
-        photo.unobserveField("loadStatus")
-        photo.observeField("loadStatus", "onPetPhoto")
-        photo.uri = path
-        back.uri = path
-    end if
+    showWhole(photo, back, path)
 
     nextList = m.top.findNode("petNext")
     clearChildren(nextList)
@@ -957,28 +958,44 @@ sub renderPortrait(card as object)
     name.translation = [100, ageTop - 140]
 end sub
 
-' The photo at its own shape: whole and centered, over the soft copy covering the screen.
-sub onPetPhoto()
-    photo = m.top.findNode("petPhoto")
+' ─── Photos, whole ───────────────────────────────────────────────────────────
+' Every photo on the Roku is drawn whole, never cropped (docs/stream.md#images): the
+' sharp copy fits the screen, centered, over a soft copy that fills it. The soft copy is
+' decoded small and enlarged (the Roku has no blur); its poster does the cover crop.
+
+' Shows `path` whole in `photo` over `back`; hidden until it's decoded and sized.
+sub showWhole(photo as object, back as object, path as string)
+    back.uri = path
+    if photo.uri = path then return
+    photo.opacity = 0
+    photo.unobserveField("loadStatus")
+    if path = "" then
+        photo.uri = ""
+        return
+    end if
+    photo.observeField("loadStatus", "onWholeLoaded")
+    photo.uri = path
+end sub
+
+sub onWholeLoaded(event as object)
+    photo = event.getRoSGNode()
     status = photo.loadStatus
     if status <> "ready" and status <> "failed" then return
     photo.unobserveField("loadStatus")
+    if status = "ready" then fitWhole(photo)
+end sub
+
+' Sizes a decoded poster to fit the screen at its own shape, centered.
+sub fitWhole(photo as object)
     w = photo.bitmapWidth
     h = photo.bitmapHeight
-    if status = "failed" or w <= 0 or h <= 0 then return
+    if w <= 0 or h <= 0 then return
     fit = 1920 / w
     if 1080 / h < fit then fit = 1080 / h
     photo.width = Int(w * fit)
     photo.height = Int(h * fit)
     photo.translation = [Int((1920 - w * fit) / 2), Int((1080 - h * fit) / 2)]
     photo.opacity = 1
-    cover = 1920 / w
-    if 1080 / h > cover then cover = 1080 / h
-    back = m.top.findNode("petBack")
-    back.width = Int(w * cover)
-    back.height = Int(h * cover)
-    back.translation = [Int((1920 - w * cover) / 2), Int((1080 - h * cover) / 2)]
-    back.opacity = 1
 end sub
 
 ' ─── glance (every other component) ──────────────────────────────────────────
@@ -992,8 +1009,8 @@ sub renderGlance(card as object)
     if path <> "" and g.art <> invalid then art = (g.art = true)
     back = path
     if art then back = ""
-    m.top.findNode("glanceImage").uri = back
-    m.top.findNode("glanceDim").visible = back <> ""
+    m.top.findNode("glancePhoto").visible = back <> ""
+    showWhole(m.top.findNode("glanceImage"), m.top.findNode("glanceBack"), back)
     artPath = ""
     if art then artPath = path
     m.top.findNode("glanceArt").uri = artPath
@@ -1011,15 +1028,26 @@ sub renderGlance(card as object)
     detail.text = valueOr(g.detail, "")
     headline.width = textWidth
     detail.width = textWidth - 40
+    ' Over a photo, two lines each, so the text stays in the shade along the bottom.
+    lines = 3
+    if back <> "" then lines = 2
+    headline.maxLines = lines
+    detail.maxLines = lines
 
-    ' Headline and detail centered on the screen, with the card's member colors
-    ' (or the accent) as a bar beside them. glance.emoji isn't drawn: the Roku's
-    ' system font has no emoji, and shows them as empty boxes.
+    ' Headline and detail centered on the screen (along the bottom over a photo), with
+    ' the card's member colors (or the accent) as a bar beside them. glance.emoji isn't
+    ' drawn: the Roku's system font has no emoji, and shows them as empty boxes.
     headHeight = headline.boundingRect().height
     detailHeight = 0
     if detail.text <> "" then detailHeight = detail.boundingRect().height + 24
-    y = Int((1080 - headHeight - detailHeight) / 2)
-    if y < 180 then y = 180
+    if back <> "" then
+        y = 1000 - headHeight - detailHeight
+        title.translation = [100, y - 70]
+    else
+        y = Int((1080 - headHeight - detailHeight) / 2)
+        if y < 180 then y = 180
+        title.translation = [100, 96]
+    end if
     headline.translation = [136, y]
     detail.translation = [140, y + headHeight + 24]
 

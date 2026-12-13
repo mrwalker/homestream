@@ -3,7 +3,8 @@
 The hub on your TV. It rotates through [the stream](../../docs/stream.md) one card at a
 time, with crossfades: today and tomorrow beside a big clock, each upcoming trip with its
 hero photo and leaderboard, trips you've taken, the grocery list, each pet and each bird at the feeder
-over its photo, and photos from the family album.
+over its photo, and photos from the family album. Every photo, poster and picture is shown
+whole over a soft copy of itself, never cropped.
 
 The same screen works as a Roku **screensaver**, and as a screensaver it drifts slowly so
 nothing burns in. The channel and the screensaver show the same stream: by default, three

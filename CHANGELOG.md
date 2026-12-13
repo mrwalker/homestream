@@ -5,6 +5,21 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.33.3: every photo whole, on every screen
+
+**No screen crops a card's photo any more.** Escape-room pictures, movie posters, trip
+photos and album photos show whole, over a blurred copy of themselves that fills the rest
+of the card, as the hub page and the Echo Show already drew them. On the Roku and the
+Samsung TV, an escape room's picture or a movie's poster was zoomed to fill the screen and
+lost its edges; now it shows whole, with the card's text along the bottom. The Roku's album
+photos get the soft fill instead of black bars. The Mac panel and the iPhone widget draw
+photos whole too, and draw a game's artwork whole beside the text. On the hub page, trip
+tiles, escape-room tiles and movie posters show the whole picture.
+
+The hub page updates when you deploy. For the rest, reinstall the Roku and Samsung TV apps,
+rebuild the Mac app, and paste the new widget script into Scriptable.
+[stream.md](docs/stream.md#how-screens-draw-an-image) has the rule.
+
 ## v2.33.2: the Echo Show keeps turning
 
 **The Echo Show keeps turning through the cards** instead of stalling on one after a while

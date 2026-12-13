@@ -58,13 +58,21 @@
       </Label>
     </Group>
 
-    <!-- photos cards: two posters that crossfade, and the strip along the bottom. -->
+    <!-- photos cards: two photos that crossfade, and the strip along the bottom. Each is
+         the whole photo over a soft, dimmed copy that fills the screen, as every photo
+         is drawn (showWhole): nothing cropped. -->
     <Group id="photoLayer" visible="false" opacity="0">
       <Rectangle width="1920" height="1080" color="0x000000FF"/>
-      <Poster id="photoA" width="1920" height="1080" loadWidth="1920" loadHeight="1080"
-              loadDisplayMode="scaleToFit" opacity="0"/>
-      <Poster id="photoB" width="1920" height="1080" loadWidth="1920" loadHeight="1080"
-              loadDisplayMode="scaleToFit" opacity="0"/>
+      <Group id="photoA" opacity="0">
+        <Poster id="photoABack" width="1920" height="1080" loadWidth="192" loadHeight="108" loadDisplayMode="scaleToZoom"/>
+        <Rectangle width="1920" height="1080" color="0x0000008C"/>
+        <Poster id="photoAPic" width="1920" height="1080"/>
+      </Group>
+      <Group id="photoB" opacity="0">
+        <Poster id="photoBBack" width="1920" height="1080" loadWidth="192" loadHeight="108" loadDisplayMode="scaleToZoom"/>
+        <Rectangle width="1920" height="1080" color="0x0000008C"/>
+        <Poster id="photoBPic" width="1920" height="1080"/>
+      </Group>
       <Rectangle translation="[0,930]" width="1920" height="150" color="0x000000A6"/>
       <Group id="photoStrip">
         <Label id="photoClock" translation="[80,958]" width="360" color="0xf3f5f7FF">
@@ -82,11 +90,11 @@
       </Group>
     </Group>
 
-    <!-- trips and past-trips cards. -->
+    <!-- trips and past-trips cards: the whole photo over its soft copy, dimmed under the text. -->
     <Group id="tripLayer" visible="false" opacity="0">
       <Rectangle width="1920" height="1080" color="0x08090cFF"/>
-      <Poster id="tripHero" width="1920" height="1080" loadWidth="1920" loadHeight="1080"
-              loadDisplayMode="scaleToZoom"/>
+      <Poster id="tripBack" width="1920" height="1080" loadWidth="192" loadHeight="108" loadDisplayMode="scaleToZoom"/>
+      <Poster id="tripHero" width="1920" height="1080"/>
       <Rectangle width="1920" height="1080" color="0x000000B8"/>
       <Group id="tripContent">
         <Label id="tripTitle" translation="[100,84]" width="980" color="0xf3f5f7FF">
@@ -128,15 +136,16 @@
     </Group>
 
     <!-- pet-portraits cards: the pet's whole photo over a soft, dimmed copy that fills the
-         screen (decoded small, then enlarged: the Roku has no blur), with its name, age
-         and what's next for it along the bottom. Both posters are sized in code once the
-         photo loads: a scaleToFit decode would bake black bars over the soft copy. -->
+         screen, with its name, age and what's next for it along the bottom.
+         Every photo on the Roku is drawn this way (showWhole): the soft copy is decoded
+         small and enlarged (the Roku has no blur), and the sharp one is sized in code
+         once it loads (a scaleToFit decode would bake black bars over the soft copy). -->
     <Group id="petLayer" visible="false" opacity="0">
       <Rectangle id="petBg" width="1920" height="1080" color="0x292524FF"/>
       <Poster id="petBack" width="1920" height="1080" loadWidth="192" loadHeight="108"
               loadDisplayMode="scaleToZoom"/>
       <Rectangle id="petDim" width="1920" height="1080" color="0x0000008C"/>
-      <Poster id="petPhoto" width="1920" height="1080" opacity="0"/>
+      <Poster id="petPhoto" width="1920" height="1080"/>
       <Poster id="petShade" translation="[0,620]" width="1920" height="460" uri="pkg:/images/shade.png"/>
       <Group id="petContent">
         <Label id="petName" translation="[100,0]" width="1720" color="0xf3f5f7FF">
@@ -149,12 +158,17 @@
       </Group>
     </Group>
 
-    <!-- Any other card, drawn from its glance. -->
+    <!-- Any other card, drawn from its glance. A photo (an escape room's picture, a movie's
+         poster) is drawn as a pet's is: whole over its soft copy, with the text along the
+         bottom over a shade. -->
     <Group id="glanceLayer" visible="false" opacity="0">
       <Rectangle width="1920" height="1080" color="0x08090cFF"/>
-      <Poster id="glanceImage" width="1920" height="1080" loadWidth="1920" loadHeight="1080"
-              loadDisplayMode="scaleToZoom"/>
-      <Rectangle id="glanceDim" width="1920" height="1080" color="0x000000B8" visible="false"/>
+      <Group id="glancePhoto" visible="false">
+        <Poster id="glanceBack" width="1920" height="1080" loadWidth="192" loadHeight="108" loadDisplayMode="scaleToZoom"/>
+        <Rectangle width="1920" height="1080" color="0x0000008C"/>
+        <Poster id="glanceImage" width="1920" height="1080"/>
+        <Poster translation="[0,620]" width="1920" height="460" uri="pkg:/images/shade.png"/>
+      </Group>
       <!-- glance.art: artwork (a sprite) drawn whole beside the text, not cropped behind it. -->
       <Poster id="glanceArt" translation="[1060,140]" width="780" height="780" loadWidth="780" loadHeight="780"
               loadDisplayMode="scaleToFit"/>

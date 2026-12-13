@@ -11,7 +11,8 @@ The hub on the iPhone home screen and lock screen. A widget shows one card from
 | Lock screen | Always `today`, whatever components the Parameter names. Rectangular: the next event, then an urgent flag or how many more. Inline: the next event. Circular: how many events are left today. |
 
 Any card can be drawn from its glance, so a component added to the hub later shows up on the
-widget right away.
+widget right away. A card's photo is shown whole over a soft copy of itself, never cropped,
+and artwork (a game's character) beside the text.
 
 Tapping a widget opens what the card is about: the hub at that component, or a trip's app.
 

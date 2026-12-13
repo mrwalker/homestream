@@ -258,16 +258,34 @@ function pixelSize(family) {
   return s || [720, 340];
 }
 
-/** Scale `img` to fill `size` (cropping), darken it by `shade`, and return the new image. */
-function fillImage(img, [w, h], shade) {
+/** Where `img` goes to fill (cover) or fit inside (fit) a `w` × `h` box, centered. */
+function placed(img, w, h, cover) {
+  const sw = w / img.size.width, sh = h / img.size.height;
+  const scale = cover ? Math.max(sw, sh) : Math.min(sw, sh);
+  const dw = img.size.width * scale, dh = img.size.height * scale;
+  return new Rect((w - dw) / 2, (h - dh) / 2, dw, dh);
+}
+
+/**
+ * `img` whole, centered over a soft, dimmed copy of itself that fills `size`, darkened by
+ * `shade`: how every card's photo is drawn, so nothing is cropped (docs/stream.md#images).
+ * The soft copy is drawn tiny and enlarged (Scriptable has no blur).
+ */
+function wholeImage(img, [w, h], shade) {
+  const tiny = new DrawContext();
+  tiny.size = new Size(32, Math.max(1, Math.round(32 * h / w)));
+  tiny.opaque = true;
+  tiny.respectScreenScale = false;
+  tiny.drawImageInRect(img, placed(img, tiny.size.width, tiny.size.height, true));
+  tiny.setFillColor(new Color("#000000", 0.4));
+  tiny.fillRect(new Rect(0, 0, tiny.size.width, tiny.size.height));
+
   const ctx = new DrawContext();
   ctx.size = new Size(w, h);
   ctx.opaque = true;
   ctx.respectScreenScale = false;
-  const scale = Math.max(w / img.size.width, h / img.size.height);
-  const dw = img.size.width * scale;
-  const dh = img.size.height * scale;
-  ctx.drawImageInRect(img, new Rect((w - dw) / 2, (h - dh) / 2, dw, dh));
+  ctx.drawImageInRect(tiny.getImage(), new Rect(0, 0, w, h));
+  ctx.drawImageInRect(img, placed(img, w, h, false));
   if (shade) {
     ctx.setFillColor(new Color("#000000", shade));
     ctx.fillRect(new Rect(0, 0, w, h));
@@ -548,7 +566,7 @@ function todayCircular(w, x) {
 
 function photoFull(w, x) {
   const g = x.card.glance || {};
-  w.backgroundImage = fillImage(x.image, pixelSize(x.family), 0);
+  w.backgroundImage = wholeImage(x.image, pixelSize(x.family), 0);
   w.setPadding(0, 0, 0, 0);
   w.addSpacer();
   const strip = w.addStack();
@@ -571,7 +589,7 @@ function tripFull(w, x) {
   const t = x.card.data || {};
   const g = x.card.glance || {};
   const large = x.family !== "medium";
-  if (x.image) w.backgroundImage = fillImage(x.image, pixelSize(x.family), 0.55);
+  if (x.image) w.backgroundImage = wholeImage(x.image, pixelSize(x.family), 0.55);
   else w.backgroundColor = NIGHT;
   const row = w.addStack();
   row.layoutHorizontally();
@@ -693,8 +711,10 @@ function glanceLayout(w, x) {
   const { card, family, image } = x;
   const g = card.glance || {};
   const small = family === "small";
-  const onImage = !!image;
-  if (onImage) w.backgroundImage = fillImage(image, pixelSize(family), 0.45);
+  // A photo goes behind the text, whole; artwork (glance.art) is drawn whole beside it.
+  const art = !!image && g.art === true;
+  const onImage = !!image && !art;
+  if (onImage) w.backgroundImage = wholeImage(image, pixelSize(family), 0.45);
   const fg = onImage ? WHITE : TEXT;
   const muted = onImage ? WHITE_MUTED : MUTED;
 
@@ -706,19 +726,32 @@ function glanceLayout(w, x) {
   if (!small) viewLabel(top, x.stream, onImage);
   w.addSpacer();
 
-  if (g.emoji) {
-    txt(w, g.emoji, F.body(small ? 26 : 32), fg);
-    w.addSpacer(2);
+  let col = w;
+  if (art) {
+    const row = w.addStack();
+    row.layoutHorizontally();
+    row.centerAlignContent();
+    col = row.addStack();
+    col.layoutVertically();
+    row.addSpacer();
+    const pic = row.addImage(image);
+    const side = small ? 56 : family === "medium" ? 96 : 140;
+    pic.imageSize = new Size(side, side);
+    pic.applyFittingContentMode();
+  }
+  if (g.emoji && !art) {
+    txt(col, g.emoji, F.body(small ? 26 : 32), fg);
+    col.addSpacer(2);
   }
   const headSize = small ? 20 : family === "medium" ? 26 : 32;
-  txt(w, g.headline || card.title || "", F.big(headSize), fg, small ? 3 : 2, onImage);
+  txt(col, g.headline || card.title || "", F.big(headSize), fg, small ? 3 : 2, onImage);
   if (g.detail) {
-    w.addSpacer(2);
-    txt(w, g.detail, F.body(small ? 12 : 14), muted, small ? 2 : family === "medium" ? 2 : 4, onImage);
+    col.addSpacer(2);
+    txt(col, g.detail, F.body(small ? 12 : 14), muted, small ? 2 : family === "medium" ? 2 : 4, onImage);
   }
   if (Array.isArray(g.colors) && g.colors.length) {
-    w.addSpacer(4);
-    dots(w, g.colors);
+    col.addSpacer(4);
+    dots(col, g.colors);
   }
   staleNote(w, x, muted);
 }

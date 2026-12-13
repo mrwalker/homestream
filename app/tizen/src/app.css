@@ -4,7 +4,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; 
   font-family: "SamsungOne", "Samsung Sans", Helvetica, Arial, sans-serif; }
 #stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; }
 .slide { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; opacity: 0;
-  transition: opacity 1.5s ease; background: #0b0d12 center / cover no-repeat; }
+  transition: opacity 1.5s ease; background: #0b0d12; }
 .slide.shown { opacity: 1; }
 .shade { position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   background: linear-gradient(90deg, rgba(0,0,0,.82) 0%, rgba(0,0,0,.55) 45%, rgba(0,0,0,.15) 100%); }
@@ -39,7 +39,7 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; 
 .chip { display: inline-block; font-size: 28px; padding: 8px 20px; margin: 0 14px 14px 0; border-radius: 30px;
   background: rgba(255,255,255,.14); }
 
-/* photos: the whole photo over a blurred, darkened copy that fills the screen */
+/* Every photo: whole, over a blurred, darkened copy that fills the screen. Never cropped. */
 .backdrop { position: absolute; top: -60px; right: -60px; bottom: -60px; left: -60px;
   background: center / cover no-repeat; filter: blur(40px) brightness(.45); }
 .whole { position: absolute; top: 0; right: 0; bottom: 120px; left: 0; background: center / contain no-repeat; }
@@ -70,6 +70,9 @@ html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; 
 .glance-art { position: absolute; top: 140px; right: 80px; width: 780px; height: 780px; object-fit: contain; }
 .glance.with-art { right: 900px; padding: 0 60px 0 120px; }
 .glance.with-art .big { font-size: 80px; }
+/* Over a photo: the text along the bottom, in the shade, so the photo shows. */
+.glance.on-photo { justify-content: flex-end; padding-bottom: 90px; text-shadow: 0 2px 16px rgba(0,0,0,.6); }
+.glance.on-photo .big { font-size: 80px; }
 .colors { margin-top: 30px; }
 .colors span { display: inline-block; width: 60px; height: 10px; border-radius: 5px; margin: 0 6px; }
 
