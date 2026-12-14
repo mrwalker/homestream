@@ -8,7 +8,7 @@
     "plan": "family-hub run"
   },
   "dependencies": {
-    "homestream": "github:mrwalker/homestream#v2.36.1"
+    "homestream": "github:mrwalker/homestream#v2.36.2"
   },
   "devDependencies": {
     "wrangler": "^3.114.0"

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { birdsFromFeed, visitOf, photoOf, placeFor, refreshBirds, warmBirds, birdPhoto, birdsHealth, linkExpires, REFRESH_MS } from "../app/worker/birds.js";
+import { birdsFromFeed, visitOf, photoOf, placeFor, refreshBirds, warmBirds, birdPhoto, birdsHealth, linkExpires, sniffImage, REFRESH_MS } from "../app/worker/birds.js";
 import { cards, seenLabel } from "../app/worker/components/birds.js";
 import { memoryKV, ctxWith, HUB } from "./helpers.js";
 
@@ -17,14 +17,14 @@ const postcard = (id, at, names, medias, { unlocked = [], feeder = null } = {}) 
   ] },
 });
 /** A Bird Buddy that answers sign-in, collections and each collection's media; counts calls. */
-function fakeBirdBuddy({ feed = [], feeders = [], pageSize = 50, password = "pw", expireTokens = false, social = false } = {}) {
+function fakeBirdBuddy({ feed = [], feeders = [], pageSize = 50, password = "pw", expireTokens = false, social = false, photoType = "image/jpeg", photoBytes = [0xff, 0xd8, 0xff] } = {}) {
   const calls = [];
   let tokenN = 0;
   const fetchImpl = async (url, init = {}) => {
     if (!String(url).includes("graphql")) {
       calls.push(`photo ${url}`);
       if (/Expires=(\d+)/.test(url) && Number(RegExp.$1) * 1000 < NOW) return new Response("expired", { status: 403 });
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { headers: { "Content-Type": "image/jpeg" } });
+      return new Response(new Uint8Array(photoBytes), { headers: { "Content-Type": photoType } });
     }
     const { query, variables } = JSON.parse(init.body);
     const op = query.match(/^(?:query|mutation) (\w+)/)[1];
@@ -178,6 +178,18 @@ test("a photo whose link has expired is read again from Bird Buddy", async () =>
   assert.ok(bb.calls.includes("meFeed"), "the list was read again");
   assert.equal((await birdPhoto(envWith(kv), "nope", { now: NOW, fetchImpl: bb.fetchImpl })).status, 404);
   assert.equal((await birdPhoto(envWith(kv), "../x", { now: NOW, fetchImpl: bb.fetchImpl })).status, 404);
+});
+
+test("a photo Bird Buddy labels text/plain is passed on by what its bytes are", async () => {
+  const kv = memoryKV({ "birds:list": { fetchedAt: NOW, feeders: [], birds: [{ id: "visitor-x", name: null, unnamed: true, photos: [photoOf(img("p1", "2027-06-21T15:00:00.000Z"))] }] } });
+  const jpeg = fakeBirdBuddy({ photoType: "text/plain" });
+  const res = await birdPhoto(envWith(kv), "p1", { now: NOW, fetchImpl: jpeg.fetchImpl });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "image/jpeg");
+  const text = fakeBirdBuddy({ photoType: "text/plain", photoBytes: [0x3c, 0x68, 0x74, 0x6d] });
+  assert.equal((await birdPhoto(envWith(kv), "p1", { now: NOW, fetchImpl: text.fetchImpl })).status, 404, "not an image: refused");
+  assert.equal(sniffImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]).buffer), "image/png");
+  assert.equal(sniffImage(new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]).buffer), "image/webp");
 });
 
 test("a card per species this week, over its photo, saying when it came", async () => {
