@@ -5,6 +5,14 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.2: Bird Buddy photos labelled as text
+
+**Bird photos that Bird Buddy serves as `text/plain` now show.** Some of its photos (a
+postcard's still, a video's thumbnail) come back as JPEGs labelled `text/plain`, and the hub
+refused them, so their cards had no picture. The hub now goes by the photo's first bytes
+when the label isn't an image type, and still refuses anything that isn't a JPEG, PNG, GIF
+or WebP.
+
 ## v2.36.1: visitors Bird Buddy couldn't name
 
 **A postcard Bird Buddy couldn't name now shows on the stream** as "A visitor" at its

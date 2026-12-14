@@ -338,6 +338,20 @@ export function linkExpires(url) {
   } catch { return null; }
 }
 
+/**
+ * A photo's type from its first bytes: JPEG, PNG, GIF or WebP, else null. Bird Buddy serves
+ * some photos (a postcard's still, a video's thumbnail) as text/plain.
+ */
+export function sniffImage(bytes) {
+  const b = new Uint8Array(bytes.slice(0, 12));
+  const at = (i, ...xs) => xs.every((x, k) => b[i + k] === x);
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x89, 0x50, 0x4e, 0x47)) return "image/png";
+  if (at(0, 0x47, 0x49, 0x46, 0x38)) return "image/gif";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  return null;
+}
+
 const findPhoto = (list, id) => list?.birds?.flatMap(b => b.photos).find(p => p.id === id) ?? null;
 
 /**
@@ -367,10 +381,12 @@ export async function birdPhoto(env, photoId, { now = Date.now(), fetchImpl = fe
     const again = findPhoto(list, photoId);
     if (again) res = await fetchImpl(again.url, { signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => null);
   }
-  const type = res?.headers.get("Content-Type") || "";
-  if (!res || !res.ok || !/^image\//.test(type)) return notFound();
+  if (!res || !res.ok) return notFound();
   const bytes = await res.arrayBuffer();
   if (bytes.byteLength > MAX_PHOTO_BYTES) return notFound();
+  const said = res.headers.get("Content-Type") || "";
+  const type = /^image\//.test(said) ? said : sniffImage(bytes);
+  if (!type) return notFound();
   const out = new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": `private, max-age=${PHOTO_CACHE_SECONDS}` } });
   if (cache) await cache.put(key, new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": `max-age=${PHOTO_CACHE_SECONDS}` } }));
   return out;
