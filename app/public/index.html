@@ -408,6 +408,19 @@
     .portrait-item { font-size: 24px; line-height: 1.35; margin-top: 4px; }
     .portrait-item .when { opacity: .8; }
     .portrait-item.overdue .when { color: #fca5a5; opacity: 1; font-weight: 700; }
+    /* A game card's bars (docs/games.md): faded = value, solid = now, white tick = mark. No inset or gap (old WebViews). */
+    .portrait-bars { margin: 10px 0 6px; max-width: 900px; }
+    .portrait.is-art .portrait-bars { max-width: 48%; } /* clear of the artwork on the right */
+    .portrait-bar { margin-top: 8px; }
+    .portrait-bar-label { display: flex; justify-content: space-between; font-size: 20px; opacity: .9; margin-bottom: 4px; }
+    .portrait-bar-label b { margin-left: 16px; }
+    .portrait-bar-track { position: relative; height: 12px; border-radius: 99px; background: rgba(255,255,255,.22); }
+    .portrait-bar-track span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: #a5b4fc; }
+    .portrait-bar-track .full { opacity: .5; }
+    .portrait-bar.good .portrait-bar-track span { background: #6ee7b7; }
+    .portrait-bar.meh .portrait-bar-track span { background: #fbbf24; }
+    .portrait-bar.bad .portrait-bar-track span { background: #fca5a5; }
+    .portrait-bar-track i { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; }
     @media (max-width: 700px) {
       .portrait-name { font-size: 44px; }
       .portrait-item { font-size: 18px; }
@@ -1973,7 +1986,10 @@ function showGame(frame, $p, card, d) {
   if (d.image) { $p("blur").src = d.image; $p("photo").src = d.image; }
   $p("name").textContent = d.headline || card.glance.headline;
   $p("age").textContent = [card.title, d.detail].filter(Boolean).join(" · ");
-  $p("next").innerHTML = (d.lines || []).map(l => `<div class="portrait-item">${esc(l)}</div>`).join("")
+  const pct = x => Math.max(0, Math.min(100, 100 * x)).toFixed(1);
+  const bars = (d.bars || []).map(b => `<div class="portrait-bar ${esc(b.tone || "")}"><div class="portrait-bar-label"><span>${esc(b.label)}</span><b>${Math.round(100 * b.value)}%</b></div>`
+    + `<div class="portrait-bar-track"><span class="full" style="width:${pct(b.value)}%"></span>${b.now != null ? `<span style="width:${pct(b.now)}%"></span>` : ""}${b.mark != null ? `<i style="left:${pct(b.mark)}%"></i>` : ""}</div></div>`).join("");
+  $p("next").innerHTML = (bars ? `<div class="portrait-bars">${bars}</div>` : "") + (d.lines || []).map(l => `<div class="portrait-item">${esc(l)}</div>`).join("")
     + (d.game.url ? `<a class="portrait-item portrait-link" href="${esc(d.game.url)}">${d.match ? (d.match.status === "playing" ? "Play" : "See the board") : "Open " + esc(d.game.name)} ›</a>` : "");
 }
 

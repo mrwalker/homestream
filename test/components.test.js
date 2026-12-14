@@ -180,7 +180,8 @@ test("an album that can't be read leaves the trip's card as it was", async () =>
 
 test("games: a card per published card, within its dates, with its picture under the stream", async () => {
   const ctx = ctxWith({ data: { games: { games: [{ id: "chess", name: "Chess", emoji: "♟️", url: "/chess/", cards: [
-    { id: "puzzle", group: "puzzles", kicker: "Puzzle", headline: "Mate in 2", detail: "White to move", lines: ["Qh5"], imageUrl: "https://example.com/board.png", art: true },
+    { id: "puzzle", group: "puzzles", kicker: "Puzzle", headline: "Mate in 2", detail: "White to move", lines: ["Qh5"], imageUrl: "https://example.com/board.png", art: true,
+      bars: [{ label: "Rating vs the best", value: 0.71, now: 0.1, mark: 0.6, tone: "good" }] },
     { id: "old", headline: "Last week's match", until: "2027-06-20" },
     { id: "soon", headline: "Club night", from: "2027-06-22" },
     { id: "today", headline: "Tournament", from: "2027-06-21", until: "2027-06-21" },
@@ -193,6 +194,8 @@ test("games: a card per published card, within its dates, with its picture under
   assert.match(c.glance.image, /\/image\/games%3Achess%3Apuzzle\?v=\w+$/);
   assert.equal(c.glance.emoji, undefined, "a picture, not an emoji");
   assert.deepEqual([c.data.game.name, c.data.lines, c.data.art, c.data.group, t.data.group], ["Chess", ["Qh5"], true, "puzzles", ""]);
+  assert.deepEqual(c.data.bars, [{ label: "Rating vs the best", value: 0.71, now: 0.1, mark: 0.6, tone: "good" }]);
+  assert.deepEqual(t.data.bars, [], "no bars: an empty list");
   assert.equal(c.glance.art, true, "screens that only read the glance draw artwork whole");
   assert.equal(t.glance.art, undefined);
   assert.equal(t.glance.emoji, "♟️", "no picture: the game's emoji");

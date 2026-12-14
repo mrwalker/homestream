@@ -250,7 +250,8 @@ function validateStrava(d, path, errors) {
 }
 
 const ID_RE = /^[a-z0-9][a-z0-9-]*$/;
-const MAX_GAMES = 20, MAX_CARDS = 100, MAX_LINES = 8;
+const MAX_GAMES = 20, MAX_CARDS = 100, MAX_LINES = 8, MAX_BARS = 3;
+const BAR_TONES = ["good", "meh", "bad", "info"];
 
 function validateGames(d, path, errors) {
   if (!isObj(d)) return errors.push(`${path}: expected object, got ${typeName(d)}`);
@@ -299,6 +300,21 @@ function validateGames(d, path, errors) {
         else {
           if (c.lines.length > MAX_LINES) errors.push(`${cp}.lines: at most ${MAX_LINES}`);
           c.lines.forEach((l, k) => str(l, `${cp}.lines[${k}]`, 120, true));
+        }
+      }
+      if (c.bars != null) {
+        if (!Array.isArray(c.bars)) errors.push(`${cp}.bars: expected array, got ${typeName(c.bars)}`);
+        else {
+          if (c.bars.length > MAX_BARS) errors.push(`${cp}.bars: at most ${MAX_BARS}`);
+          const share = x => typeof x === "number" && x >= 0 && x <= 1;
+          c.bars.forEach((b, k) => {
+            const bp = `${cp}.bars[${k}]`;
+            if (!isObj(b)) return errors.push(`${bp}: expected object, got ${typeName(b)}`);
+            str(b.label, `${bp}.label`, 60, true);
+            if (!share(b.value)) errors.push(`${bp}.value: a share from 0 to 1`);
+            for (const f of ["now", "mark"]) if (b[f] != null && !share(b[f])) errors.push(`${bp}.${f}: a share from 0 to 1`);
+            if (b.tone != null && !BAR_TONES.includes(b.tone)) errors.push(`${bp}.tone: one of ${BAR_TONES.join(", ")}`);
+          });
         }
       }
       for (const k of ["from", "until"])
