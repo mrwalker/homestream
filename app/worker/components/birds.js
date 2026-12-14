@@ -1,10 +1,11 @@
 /**
  * birds: one card per species at the family's Bird Buddy feeder this week, newest visit
  * first (one per feeder it visited), over its newest photo (a different one each turn when there are several).
+ * Visitors Bird Buddy couldn't name get one card per feeder ("A visitor"), after the named birds.
  * Fed by the bird-buddy input (birds.js). No account set up, or no visits this week:
  * no cards.
  *
- *   data: { bird: { id, name, visits, lastVisit, seen, newSpecies, feeder: { id, name } | null,
+ *   data: { bird: { id, name, unnamed, visits, lastVisit, seen, newSpecies, feeder: { id, name } | null,
  *                   place: { id, name } | null, where },
  *           photo: { url } | null, next: [] }
  *
@@ -47,7 +48,7 @@ function whereOf(b, list, ctx, places) {
 
 export async function cards(ctx) {
   const list = await ctx.birds();
-  const birds = (list?.birds ?? []).filter(b => b?.id && b.name);
+  const birds = (list?.birds ?? []).filter(b => b?.id && (b.name || b.unnamed));
   if (!birds.length) return [];
   const places = ctx.hub.birdFeeders ? await ctx.places() : null;
   return birds.map(b => {
@@ -57,6 +58,7 @@ export async function cards(ctx) {
     const seen = b.lastVisit ? seenLabel(b.lastVisit, ctx) : "";
     const visits = Number.isFinite(b.visits) ? b.visits : null;
     const { where, place } = whereOf(b, list, ctx, places);
+    const name = b.unnamed ? "A visitor" : b.name;
     const detail = [b.newSpecies ? "New to the feeder" : null, where, seen, !b.newSpecies && visits > 1 ? `${visits} visits this week` : null]
       .filter(Boolean).join(" · ");
     return {
@@ -64,13 +66,13 @@ export async function cards(ctx) {
       title: "At the feeder",
       url: `${ctx.hubUrl}#birds`,
       glance: {
-        headline: b.name,
+        headline: name,
         detail,
         emoji: "🐦",
         ...(url ? { image: url } : {}),
       },
       data: {
-        bird: { id: b.id, name: b.name, visits, lastVisit: b.lastVisit ?? null, seen, newSpecies: b.newSpecies === true,
+        bird: { id: b.id, name, unnamed: b.unnamed === true, visits, lastVisit: b.lastVisit ?? null, seen, newSpecies: b.newSpecies === true,
                 feeder: b.feeder ?? null, place, where },
         photo: url ? { url } : null,
         next: [],

@@ -5,6 +5,14 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.1: visitors Bird Buddy couldn't name
+
+**A postcard Bird Buddy couldn't name now shows on the stream** as "A visitor" at its
+feeder, over the postcard's photo, after the cards for the birds it did name. Before, the
+hub left those visits out, so a feeder whose birds Bird Buddy couldn't identify showed
+nothing all week. A video's still (its thumbnail) now counts as a photo. `family-hub doctor`
+still counts only named species. See [docs/inputs.md](docs/inputs.md#bird-buddy).
+
 ## v2.36.0: bars on game cards
 
 **A published game card can carry up to three progress bars** (`cards[].bars`): a label, how

@@ -210,7 +210,8 @@ account still has API access before relying on it.
 
 Shows the birds at a Bird Buddy feeder: a card for each species that visited this week,
 over its newest photo, saying when it last came, how often it came this week, and whether
-it's new to the feeder.
+it's new to the feeder. Postcards Bird Buddy couldn't name get one card per feeder, "A
+visitor", after the named birds.
 
 - **Set up:** set two Worker secrets in your hub repo, the account's email and password:
 
@@ -243,7 +244,7 @@ it's new to the feeder.
   member of several feeders shows the birds at all of them.
 - **It only reads.** The hub reads the account's feed of postcards, and the birds Bird Buddy
   recognized on each, which it names before anyone opens one. It never opens, collects or
-  shares a postcard, and a visitor Bird Buddy couldn't name is left out.
+  shares a postcard. A video's still is its thumbnail; screens show photos, not videos.
 - **Read on a schedule.** The cron trigger (`triggers` in `wrangler.jsonc`) reads the feeder
   every half hour and keeps the list in `HUB_DATA`, so screens never wait on Bird Buddy.
   Bird Buddy's photo links expire, so screens get photos through the hub, which reads the

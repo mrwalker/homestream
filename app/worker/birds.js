@@ -12,8 +12,10 @@
  *
  * Kept in HUB_DATA (KV):
  *   birds:list   { fetchedAt, feeders: [{ id, name }],
- *                  birds: [{ id, name, feeder, visits, lastVisit, newSpecies, photos: [{ id, at, url }] }] }
- *                one per species at each feeder this week; visits counts this week's postcards
+ *                  birds: [{ id, name, feeder, visits, lastVisit, newSpecies, unnamed?, photos: [{ id, at, url }] }] }
+ *                one per species at each feeder this week; visits counts this week's postcards.
+ *                Postcards Bird Buddy couldn't name are one entry per feeder, with
+ *                unnamed: true and name null, after the named birds
  *   birds:auth   { accessToken, refreshToken }   so each refresh doesn't sign in again
  *   birds:error  { at, error }                   the last refresh's failure, for the health check
  *
@@ -147,8 +149,9 @@ function client(env, fetchImpl) {
 
 /** A Bird Buddy media item → { id, at, url }, or null for a video or one without a link. */
 export function photoOf(media) {
-  if (!media || media.__typename === "MediaVideo") return null;
-  const url = media.contentUrl || media.thumbnailUrl;
+  if (!media) return null;
+  // A video's still is its thumbnail: screens show photos, not videos.
+  const url = media.__typename === "MediaVideo" ? media.thumbnailUrl : media.contentUrl || media.thumbnailUrl;
   if (!media.id || !url || !/^https:\/\//.test(url)) return null;
   return { id: String(media.id), at: media.createdAt ?? null, url };
 }
@@ -159,9 +162,10 @@ export const feederOf = f => (f && f.id ? { id: String(f.id), name: typeof f.nam
 const speciesName = sp => (sp && typeof sp.name === "string" && sp.name.trim()) ? sp.name.trim() : null;
 
 /**
- * One feed item → the visit it records: { at, feeder, species: [{ name, isNew }], photos, postcard }, or
- * null for anything else (an invitation, a like, a visitor Bird Buddy couldn't name).
- * A postcard names its birds before anyone opens it (sightingReportPreview).
+ * One feed item → the visit it records: { at, feeder, species: [{ name, isNew }], photos, postcard },
+ * or null for anything else (an invitation, a like). A postcard names its birds before anyone
+ * opens it (sightingReportPreview). A postcard Bird Buddy couldn't name is still a visit, with
+ * no species and unnamed: true, when it says which feeder it came from.
  */
 export function visitOf(node) {
   if (!node?.createdAt) return null;
@@ -172,12 +176,12 @@ export function visitOf(node) {
       const species = (node.sightingReportPreview?.sightings ?? [])
         .map(s => ({ name: speciesName(s?.species), isNew: s?.__typename === "SightingRecognizedBirdUnlocked" }))
         .filter(s => s.name);
-      return species.length ? { at: node.createdAt, feeder, species, photos: photos(node.medias ?? []), postcard: true } : null;
+      return postcardVisit(node, feeder, species, photos(node.medias ?? []));
     }
     case "FeedItemCollectedPostcard": {
       const species = (Array.isArray(node.species) ? node.species : [node.species])
         .map(sp => ({ name: speciesName(sp), isNew: node.hasNewSpecies === true })).filter(s => s.name);
-      return species.length ? { at: node.createdAt, feeder, species, photos: photos(node.medias ?? []), postcard: true } : null;
+      return postcardVisit(node, feeder, species, photos(node.medias ?? []));
     }
     case "FeedItemSpeciesSighting":
     case "FeedItemSpeciesUnlocked": {
@@ -186,6 +190,11 @@ export function visitOf(node) {
     }
     default: return null;
   }
+}
+
+function postcardVisit(node, feeder, species, photos) {
+  if (species.length) return { at: node.createdAt, feeder, species, photos, postcard: true };
+  return feeder ? { at: node.createdAt, feeder, species: [], photos, postcard: true, unnamed: true } : null;
 }
 
 const slug = name => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "bird";
@@ -202,9 +211,10 @@ export function birdsFromFeed(nodes, since, { photosPer = PHOTOS_PER_SPECIES } =
   for (const node of nodes) {
     const v = visitOf(node);
     if (!v || !(Date.parse(v.at) >= since)) continue;
-    for (const sp of v.species) {
-      const id = v.feeder ? `${slug(sp.name)}-${slug(v.feeder.id).slice(0, 8)}` : slug(sp.name);
-      const b = by.get(id) ?? { id, name: sp.name, feeder: v.feeder, postcards: 0, sightings: 0, lastVisit: v.at, newSpecies: false, photos: new Map() };
+    for (const sp of v.unnamed ? [{ name: null, isNew: false }] : v.species) {
+      const id = v.unnamed ? `visitor-${slug(v.feeder.id).slice(0, 8)}`
+        : v.feeder ? `${slug(sp.name)}-${slug(v.feeder.id).slice(0, 8)}` : slug(sp.name);
+      const b = by.get(id) ?? { id, name: sp.name, feeder: v.feeder, postcards: 0, sightings: 0, lastVisit: v.at, newSpecies: false, unnamed: !!v.unnamed, photos: new Map() };
       b[v.postcard ? "postcards" : "sightings"]++;
       if (Date.parse(v.at) > Date.parse(b.lastVisit)) b.lastVisit = v.at;
       b.newSpecies ||= sp.isNew;
@@ -215,9 +225,11 @@ export function birdsFromFeed(nodes, since, { photosPer = PHOTOS_PER_SPECIES } =
   return [...by.values()]
     .map(b => ({
       id: b.id, name: b.name, feeder: b.feeder, visits: b.postcards || b.sightings, lastVisit: b.lastVisit, newSpecies: b.newSpecies,
+      ...(b.unnamed ? { unnamed: true } : {}),
       photos: [...b.photos.values()].sort((x, y) => (Date.parse(y.at) || 0) - (Date.parse(x.at) || 0)).slice(0, photosPer),
     }))
-    .sort((a, b) => Date.parse(b.lastVisit) - Date.parse(a.lastVisit))
+    // The birds Bird Buddy named first, latest visit first; then the visitors it couldn't.
+    .sort((a, b) => (a.unnamed === true) - (b.unnamed === true) || Date.parse(b.lastVisit) - Date.parse(a.lastVisit))
     .slice(0, MAX_SPECIES);
 }
 
@@ -254,15 +266,24 @@ export async function warmBirds(env, { now = Date.now(), fetchImpl = fetch } = {
   if (!birdBuddyConfigured(env) || !env.HUB_DATA) return null;
   const kept = await keptBirds(env);
   // A list kept before v2.30 has no feeders: read it again now rather than in half an hour.
-  if (kept && Array.isArray(kept.feeders) && now - kept.fetchedAt < REFRESH_MS) return `Birds: kept (${kept.birds.length} species this week)`;
+  if (kept && Array.isArray(kept.feeders) && now - kept.fetchedAt < REFRESH_MS) return `Birds: kept (${tally(kept)})`;
   try {
     const list = await refreshBirds(env, { now, fetchImpl });
     await env.HUB_DATA.delete(ERROR_KEY);
-    return `Birds: ${list.birds.length} species this week`;
+    return `Birds: ${tally(list)}`;
   } catch (err) {
     await env.HUB_DATA.put(ERROR_KEY, JSON.stringify({ at: now, error: err.message }));
     return `Birds: refresh failed: ${err.message}`;
   }
+}
+
+/** The kept list's named species (a feeder's unnamed visitors aren't a species). */
+const namedSpecies = list => (list?.birds ?? []).filter(b => !b.unnamed).length;
+
+/** "3 species this week", "0 species this week, unnamed visitors at 1 feeder". */
+function tally(list) {
+  const unnamed = (list?.birds ?? []).length - namedSpecies(list);
+  return `${namedSpecies(list)} species this week${unnamed ? `, unnamed visitors at ${unnamed} feeder${unnamed > 1 ? "s" : ""}` : ""}`;
 }
 
 /**
@@ -296,7 +317,7 @@ export async function birdsHealth(env, { houses = null, places = null } = {}) {
   }
   return {
     fetchedAt: kept?.fetchedAt ? new Date(kept.fetchedAt).toISOString() : null,
-    species: kept?.birds?.length ?? 0,
+    species: namedSpecies(kept),
     error: failed?.error ?? null,
     feeders: feeders.map(f => ({ name: f.name, house: placeFor(f, houses, places)?.name ?? null })),
     unmatched,

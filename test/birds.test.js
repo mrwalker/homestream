@@ -62,12 +62,48 @@ test("a species per bird named this week, latest first, with its newest photos a
   ];
   const got = birdsFromFeed(feed, since);
   assert.deepEqual(got.map(b => [b.id, b.name, b.visits, b.newSpecies, b.photos.map(p => p.id)]), [
-    ["blue-jay", "Blue Jay", 2, true, ["p3", "p2"]],
+    ["blue-jay", "Blue Jay", 2, true, ["p3", "v1", "p2"]],
     ["northern-cardinal", "Northern Cardinal", 2, false, ["p2", "p1"]],
   ]);
   assert.equal(got[1].lastVisit, "2027-06-20T14:00:00.000Z");
-  assert.equal(visitOf(feed[4]), null, "a visitor Bird Buddy couldn't name");
+  assert.equal(visitOf(feed[4]), null, "a visitor Bird Buddy couldn't name, with no feeder to say where");
+  assert.equal(photoOf(feed[0].medias[1]).url, "https://media.example/v.jpg", "a video's still is its thumbnail");
   assert.equal(photoOf({ id: "x", thumbnailUrl: "http://insecure.example/x.jpg" }), null);
+});
+
+test("postcards Bird Buddy couldn't name are one visitor per feeder, after the named birds", () => {
+  const unnamed = (id, at, medias, feeder) => ({ __typename: "FeedItemNewPostcard", id, createdAt: at, medias, feeder,
+    sightingReportPreview: { sightings: [{ __typename: "SightingCantDecideWhichBird" }] } });
+  const video = { __typename: "MediaVideo", id: "v2", createdAt: "2027-06-21T18:00:00.000Z", thumbnailUrl: "https://media.example/v2.jpg" };
+  const got = birdsFromFeed([
+    unnamed("u1", "2027-06-21T18:00:00.000Z", [video, img("p8", "2027-06-21T18:00:05.000Z")], CABIN),
+    unnamed("u2", "2027-06-20T09:00:00.000Z", [img("p7", "2027-06-20T09:00:00.000Z")], CABIN),
+    { __typename: "FeedItemCollectedPostcard", id: "u3", createdAt: "2027-06-21T12:00:00.000Z", species: null, medias: [], feeder: BACKYARD },
+    postcard("f1", "2027-06-19T15:30:00.000Z", ["Blue Jay"], [img("p3", "2027-06-19T15:30:00.000Z")], { feeder: BACKYARD }),
+  ], NOW - 7 * 86_400_000);
+  assert.deepEqual(got.map(b => [b.id, b.name, b.unnamed ?? false, b.visits, b.feeder.name, b.photos.map(p => p.id)]), [
+    ["blue-jay-aaaaaaaa", "Blue Jay", false, 1, "Backyard Bird Buddy", ["p3"]],
+    ["visitor-bbbbbbbb", null, true, 2, "Cabin Bird Buddy", ["p8", "v2", "p7"]],
+    ["visitor-aaaaaaaa", null, true, 1, "Backyard Bird Buddy", []],
+  ]);
+  assert.equal("unnamed" in got[0], false, "a named bird's entry is as before");
+});
+
+test("a visitor's card says so, and the health check counts only the named species", async () => {
+  const list = { fetchedAt: NOW, feeders: [BACKYARD], birds: [
+    { id: "visitor-aaaaaaaa", name: null, unnamed: true, feeder: { id: BACKYARD.id, name: BACKYARD.name }, visits: 2,
+      lastVisit: "2027-06-21T18:00:00.000Z", newSpecies: false, photos: [{ id: "p8", url: "https://media.example/p8.jpg" }] },
+  ] };
+  const [card] = await cards(ctxWith({ birds: list }));
+  assert.equal(card.glance.headline, "A visitor");
+  assert.equal(card.glance.detail, "Today, 11:00 AM · 2 visits this week");
+  assert.equal(card.data.bird.name, "A visitor");
+  assert.equal(card.data.bird.unnamed, true);
+  assert.ok(card.glance.image.endsWith("?v=p8"));
+  const kv = memoryKV();
+  await kv.put("birds:list", JSON.stringify(list));
+  assert.equal((await birdsHealth(envWith(kv))).species, 0);
+  assert.equal(await warmBirds(envWith(kv), { now: NOW + 60_000 }), "Birds: kept (0 species this week, unnamed visitors at 1 feeder)");
 });
 
 test("a sighting without a postcard still counts", () => {
