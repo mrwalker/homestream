@@ -7,9 +7,12 @@
  * the family's public/ folder) reads the rest of what it published from GET /api/data/games.
  *
  *   published: { games: [{ id, name, emoji?, url?, app?,
- *                          cards: [{ id, group?, kicker?, headline, detail?, lines?, imageUrl?, art?, emoji?, from?, until? }] }] }
+ *                          cards: [{ id, group?, kicker?, headline, detail?, lines?, bars?, imageUrl?, art?, emoji?, from?, until? }] }] }
+ *     bars: [{ label, value, now?, mark?, tone? }]: progress bars under the headline (value, now and
+ *       mark are shares from 0 to 1: the bar's length, a solid part for today, a tick; tone: good,
+ *       meh, bad or info colours it).
  *     group: what kind of card (events, news…); defaults to the kicker.
- *   data: { game: { id, name, url }, group, kicker, headline, detail, lines[], image, art, match? }
+ *   data: { game: { id, name, url }, group, kicker, headline, detail, lines[], bars[], image, art, match? }
  *     image: the card's picture served under the stream, or null. art: the picture is artwork
  *     on a clear background (a sprite), to draw whole rather than fill the card with.
  *
@@ -60,6 +63,7 @@ export async function cards(ctx) {
           headline: c.headline,
           detail: c.detail ?? null,
           lines: Array.isArray(c.lines) ? c.lines : [],
+          bars: Array.isArray(c.bars) ? c.bars.filter(b => b && typeof b.value === "number").slice(0, 3) : [],
           image,
           art: !!c.art,
           emoji,

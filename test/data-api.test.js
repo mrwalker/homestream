@@ -27,7 +27,8 @@ test("trip album links are validated on publish and kept from pages", async () =
 test("games: published cards are validated, readable by pages, and kept off data.js", async () => {
   const env = { HUB_DATA: memoryKV(), PUBLISH_TOKEN: "t" };
   const bad = await put(env, "games", { games: [{ id: "Chess Club", name: "", url: "javascript:x",
-    cards: [{ id: "a", headline: "One" }, { id: "a", headline: "", imageUrl: "http://x/y.png", until: "June 1", lines: "no" }] }] });
+    cards: [{ id: "a", headline: "One" }, { id: "a", headline: "", imageUrl: "http://x/y.png", until: "June 1", lines: "no" },
+             { id: "b", headline: "Bars", bars: [{ label: "x", value: 1.5, tone: "great" }, { value: 0.5 }] }] }] });
   assert.equal(bad.status, 400);
   const errors = (await bad.json()).errors;
   for (const e of [
@@ -39,10 +40,13 @@ test("games: published cards are validated, readable by pages, and kept off data
     "games.games[0].cards[1].imageUrl: an https:// link",
     "games.games[0].cards[1].lines: expected array, got string",
     "games.games[0].cards[1].until: YYYY-MM-DD",
+    "games.games[0].cards[2].bars[0].value: a share from 0 to 1",
+    "games.games[0].cards[2].bars[0].tone: one of good, meh, bad, info",
+    "games.games[0].cards[2].bars[1].label: required",
   ]) assert.ok(errors.includes(e), `${e}\n  in ${errors.join("\n  ")}`);
 
   const body = { games: [{ id: "chess", name: "Chess", url: "/chess/", app: { rating: 1200 },
-    cards: [{ id: "puzzle", kicker: "Puzzle", headline: "Mate in 2", lines: ["White to move"], until: "2027-07-01" }] }] };
+    cards: [{ id: "puzzle", kicker: "Puzzle", headline: "Mate in 2", lines: ["White to move"], bars: [{ label: "Solved", value: 0.4, mark: 0.5 }], until: "2027-07-01" }] }] };
   assert.equal((await put(env, "games", body)).status, 200);
   const api = await (await handleDataApi(new Request("https://hub.example.com/api/data/games"), env)).json();
   assert.deepEqual(api.data, body);

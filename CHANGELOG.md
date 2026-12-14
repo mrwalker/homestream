@@ -5,6 +5,15 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.0: bars on game cards
+
+**A published game card can carry up to three progress bars** (`cards[].bars`): a label, how
+far along it is, an optional solid part for where it is today, an optional tick for a target,
+and a tone (`good`, `meh`, `bad`, `info`) that colours it. The stream draws them above the
+card's lines, clear of a sprite's artwork. Pokémon Sleep uses them to show how close a
+featured Pokémon gets to the game's best. Cards without bars look as before. See
+[docs/games.md](docs/games.md).
+
 ## v2.35.0: the vehicles app
 
 **A vehicles app at `/vehicles/`** keeps the family's cars and trucks, a UTV, the lawn

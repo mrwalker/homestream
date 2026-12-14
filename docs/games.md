@@ -146,6 +146,7 @@ they show at once.
 | `cards[].headline` | The one thing to read (80 characters at most) |
 | `cards[].detail` | Optional. One supporting line |
 | `cards[].lines` | Optional. Up to 8 more lines, for screens with room |
+| `cards[].bars` | Optional. Up to 3 progress bars drawn above the lines: `{ "label": "vs the best", "value": 0.71, "now": 0.1, "mark": 0.6, "tone": "good" }`. `value` is the bar's length, `now` an optional solid part inside it (where it is today), `mark` an optional tick (a target), all shares from 0 to 1. `tone` (`good`, `meh`, `bad` or `info`) colours it |
 | `cards[].imageUrl` | Optional. An `https://` picture. The hub fetches it and serves it under the stream, so screens never reach the game's site |
 | `cards[].art` | Optional. `true` when the picture is artwork on a clear background (a sprite): it's drawn whole on a backdrop instead of filling the card |
 | `cards[].emoji` | Optional. Overrides the game's emoji |
