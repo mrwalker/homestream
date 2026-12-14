@@ -5,6 +5,13 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.3: tabs fill in
+
+**The hub page's active tab now fills in as its turn runs out**, like the pills on the
+Homestream site: it takes a light accent tint, and a solid accent fill grows across it from
+left to right. The thin line along its bottom is gone. When rotation is paused, the fill
+stops where it is.
+
 ## v2.36.2: Bird Buddy photos labelled as text
 
 **Bird photos that Bird Buddy serves as `text/plain` now show.** Some of its photos (a
