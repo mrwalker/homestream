@@ -29,7 +29,7 @@ GET /api/stream?view=family
 | `movies` | 1 per movie you want to watch | Title, release date, format, who's going | The hub's movies |
 | `games` | 1 per game being played on the hub, and 1 per card a game published | Whose move it is over the board; an event, a goal, a highlight ([games.md](games.md)) | Games on the hub, `family-hub games publish` |
 | `workouts` | 1 | Recent activities for each person | Strava |
-| `birds` | 1 per species at each feeder this week (6 a pass, taking turns), then 1 per feeder for visitors Bird Buddy couldn't name | The bird ("A visitor" when unnamed) over its newest photo, when it last came, and which house's feeder (with more than one) | Bird Buddy |
+| `birds` | 1 per picture at the feeders this week, newest first (6 a pass, taking turns) | The picture, the bird's name when Bird Buddy gave one (else "At the feeder"), when it was taken, and which house's feeder (with more than one) | Bird Buddy |
 
 A component whose inputs aren't set up, or that has nothing to show right now, adds no cards.
 A family with no trips has no trip cards, and nothing needs configuring to make that so.
@@ -207,7 +207,7 @@ to draw it more richly over time.
 | `movies` | `movie`: `id`, `title`, `kind` (`movie` or `show`), `releaseDate`, `where` (`theaters` or a streaming service), `format`, `blurb`, `url`, `image` (its poster, or `null`), `want[]`, `seen[]`, `who[]` (the same as `want[]`) |
 | `games` | `game`: `id`, `name`, `url`. `kicker`, `headline`, `detail`, `lines[]`, `image` (served under the stream, or `null`), `art` (the picture is artwork to draw whole), `emoji`. A game played on the hub also has `match`: `id`, `status` (`playing`, `won`, `draw`), `turn` (the member to move, or `null`), `players[]` and `winners[]` (member ids) |
 | `workouts` | `members[]`, each with `id` and `activities[]` |
-| `birds` | `bird`: `id`, `name` (`"A visitor"` when Bird Buddy couldn't name it), `unnamed`, `visits` (its postcards this week, or `null`), `lastVisit`, `seen` (`"Today, 2:14 PM"`), `newSpecies`, `feeder` (`id`, `name`, or `null`), `place` (the feeder's house: `id`, `name`, or `null`), `where` (what the card says: the house's name, else the feeder's; `null` with one feeder). `photo`: `url`, or `null`. `next[]` is empty, so a screen can draw it like a portrait |
+| `birds` | `bird`: `id`, `name` (`null` when Bird Buddy gave none: draw the headline), `unnamed`, `visits` (a named species' postcards this week, or `null`), `lastVisit`, `seen` (when the picture was taken: `"Today, 2:14 PM"`), `newSpecies`, `feeder` (`id`, `name`, or `null`), `place` (the feeder's house: `id`, `name`, or `null`), `where` (what the card says: the house's name, else the feeder's; `null` with one feeder). `photo`: `url`, or `null`. `next[]` is empty, so a screen can draw it like a portrait |
 
 A trip with its own shared album has `album: { count, photos: [image URL…] }` (up to 12,
 shuffled each minute), and its `glance.image` is one of them. Without one, `album` is

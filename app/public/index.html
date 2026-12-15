@@ -1609,7 +1609,7 @@ const MODULES = [
   // Cards a family's games publish (docs/games.md), drawn like a portrait: picture, headline, lines.
   { id: "games",        component: "games",        label: "Games",        build: buildPortraits,   onCard: showGameCard, onActivate: () => showGameCard(null) },
   { id: "workouts",     component: "workouts",     label: "Workouts",     build: buildStrava },
-  // The Bird Buddy feeder's visitors this week, drawn like a portrait: photo, species, when.
+  // The Bird Buddy feeder's pictures this week, drawn like a portrait: photo, species if named, when.
   { id: "birds",        component: "birds",        label: "Birds",        build: buildPortraits,   onCard: showBirdCard, onActivate: () => showBirdCard(null) },
   // Any component without a view above is drawn from its cards' glance, so a
   // new component shows here the day it's added (docs/stream.md).
@@ -1632,6 +1632,8 @@ const rot = { slots: [], i: -1, timer: null, idle: null, paused: false };
 const escapeState = { trips: [] };
 const tripsState = { cards: [], records: null, loaded: false, trips: null, past: null, focus: { trips: null, "past-trips": null }, slides: {} };
 const TRIP_SLIDE_MS = 5000;
+const BIRD_SLIDE_MS = 8000;            // an opened Birds tab goes through its pictures
+let birdTimer = null;
 const OLD_GROCERY_KEY = 'hub-grocery-list';   // v0.7 and earlier kept a list on each device
 const grocery = { items: [], listEl: null, statusEl: null };
 // The chore board (declared here: the views are built before the code below runs).
@@ -1979,7 +1981,17 @@ function portraitShower(component) {
 function showPortrait(card) { portraitShower("pet-portraits")(card); }
 function showHousePortrait(card) { portraitShower("house-portraits")(card); }
 function showGameCard(card) { portraitShower("games")(card); }
-function showBirdCard(card) { portraitShower("birds")(card); }
+/** A bird card from the rotation; or, when someone opens the tab, every picture in turn. */
+function showBirdCard(card) {
+  const show = portraitShower("birds");
+  clearInterval(birdTimer);
+  show(card);
+  if (card) return;
+  birdTimer = setInterval(() => {
+    if (rot.paused && MODULES[currentModule].component === "birds") show(null);
+    else clearInterval(birdTimer);
+  }, BIRD_SLIDE_MS);
+}
 
 /** A game's card: its picture (artwork drawn whole on the game's backdrop), headline, and lines. */
 function showGame(frame, $p, card, d) {

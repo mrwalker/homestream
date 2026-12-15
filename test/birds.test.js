@@ -89,21 +89,39 @@ test("postcards Bird Buddy couldn't name are one visitor per feeder, after the n
   assert.equal("unnamed" in got[0], false, "a named bird's entry is as before");
 });
 
-test("a visitor's card says so, and the health check counts only the named species", async () => {
+test("every picture is a card, newest first, named only when Bird Buddy gave a name", async () => {
+  const yard = { id: BACKYARD.id, name: BACKYARD.name };
+  const pic = (id, at) => ({ id, at, url: `https://media.example/${id}.jpg` });
   const list = { fetchedAt: NOW, feeders: [BACKYARD], birds: [
-    { id: "visitor-aaaaaaaa", name: null, unnamed: true, feeder: { id: BACKYARD.id, name: BACKYARD.name }, visits: 2,
-      lastVisit: "2027-06-21T18:00:00.000Z", newSpecies: false, photos: [{ id: "p8", url: "https://media.example/p8.jpg" }] },
+    { id: "blue-jay-aaaaaaaa", name: "Blue Jay", feeder: yard, visits: 2, lastVisit: "2027-06-21T17:00:00.000Z", newSpecies: false,
+      photos: [pic("p7", "2027-06-21T17:00:00.000Z"), pic("p5", "2027-06-20T17:00:00.000Z")] },
+    { id: "house-finch-aaaaaaaa", name: "House Finch", feeder: yard, visits: 1, lastVisit: "2027-06-20T17:00:00.000Z", newSpecies: false,
+      photos: [pic("p5", "2027-06-20T17:00:00.000Z")] },
+    { id: "visitor-aaaaaaaa", name: null, unnamed: true, feeder: yard, visits: 2, lastVisit: "2027-06-21T18:00:00.000Z", newSpecies: false,
+      photos: [pic("p8", "2027-06-21T18:00:00.000Z"), pic("p6", "2027-06-21T16:00:00.000Z")] },
+    { id: "visitor-bbbbbbbb", name: null, unnamed: true, feeder: null, visits: 1, lastVisit: "2027-06-21T18:30:00.000Z", newSpecies: false, photos: [] },
   ] };
-  const [card] = await cards(ctxWith({ birds: list }));
-  assert.equal(card.glance.headline, "A visitor");
-  assert.equal(card.glance.detail, "Today, 11:00 AM · 2 visits this week");
-  assert.equal(card.data.bird.name, "A visitor");
-  assert.equal(card.data.bird.unnamed, true);
-  assert.ok(card.glance.image.endsWith("?v=p8"));
+  const got = await cards(ctxWith({ birds: list }));
+  assert.deepEqual(got.map(c => [c.id, c.glance.headline, c.glance.detail]), [
+    ["birds:p8", "At the feeder", "Today, 11:00 AM"],
+    ["birds:p7", "Blue Jay", "Today, 10:00 AM · 2 visits this week"],
+    ["birds:p6", "At the feeder", "Today, 9:00 AM"],
+    ["birds:p5", "Blue Jay & House Finch", "Yesterday, 10:00 AM"],
+  ], "an unnamed visit without a picture has nothing to show");
+  assert.ok(got.every(c => c.glance.image.endsWith(`?v=${c.id.slice(6)}`) && c.data.photo.url === c.glance.image));
+  assert.equal(got[0].data.bird.name, null, "no name: screens draw the headline");
+  assert.equal(got[0].data.bird.unnamed, true);
+  assert.equal(got[0].title, "Birds");
   const kv = memoryKV();
-  await kv.put("birds:list", JSON.stringify(list));
-  assert.equal((await birdsHealth(envWith(kv))).species, 0);
+  await kv.put("birds:list", JSON.stringify({ ...list, birds: [list.birds[2]] }));
+  assert.equal((await birdsHealth(envWith(kv))).species, 0, "the health check counts only named species");
   assert.equal(await warmBirds(envWith(kv), { now: NOW + 60_000 }), "Birds: kept (0 species this week, unnamed visitors at 1 feeder)");
+});
+
+test("a busy feeder keeps its pictures, not just the newest few", () => {
+  const feed = Array.from({ length: 12 }, (_, i) => ({ __typename: "FeedItemNewPostcard", id: `u${i}`, feeder: CABIN,
+    createdAt: new Date(NOW - i * 3_600_000).toISOString(), medias: [img(`p${i}`, new Date(NOW - i * 3_600_000).toISOString())] }));
+  assert.deepEqual(birdsFromFeed(feed, NOW - 7 * 86_400_000)[0].photos.map(p => p.id), feed.map(f => f.medias[0].id));
 });
 
 test("a sighting without a postcard still counts", () => {
@@ -192,7 +210,7 @@ test("a photo Bird Buddy labels text/plain is passed on by what its bytes are", 
   assert.equal(sniffImage(new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]).buffer), "image/webp");
 });
 
-test("a card per species this week, over its photo, saying when it came", async () => {
+test("a named bird's card says when it came, with or without a picture", async () => {
   const ctx = ctxWith({ birds: { fetchedAt: NOW, birds: [
     { id: "c2", name: "Blue Jay", visits: 1, lastVisit: "2027-06-21T15:30:00.000Z", newSpecies: true, photos: [{ id: "p9", url: "https://media.example/p9.jpg" }] },
     { id: "c1", name: "Northern Cardinal", visits: 6, lastVisit: "2027-06-20T14:05:00.000Z", newSpecies: false, photos: [] },
@@ -200,7 +218,7 @@ test("a card per species this week, over its photo, saying when it came", async 
   const got = await cards(ctx);
   assert.deepEqual(got.map(c => c.glance.headline), ["Blue Jay", "Northern Cardinal"]);
   assert.equal(got[0].glance.detail, "New to the feeder · Today, 8:30 AM");
-  assert.equal(got[0].glance.image, "https://hub.example.com/api/stream/image/birds%3Ac2?v=p9");
+  assert.equal(got[0].glance.image, "https://hub.example.com/api/stream/image/birds%3Ap9?v=p9");
   assert.equal(got[0].data.photo.url, got[0].glance.image);
   assert.equal(got[1].glance.detail, "Yesterday, 7:05 AM · 6 visits this week");
   assert.equal(got[1].glance.image, undefined, "no photo: no image");

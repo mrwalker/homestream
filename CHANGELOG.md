@@ -5,6 +5,17 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.4: every picture from the feeder
+
+**The `birds` component now has a card for each picture from the feeder this week**, newest
+first, instead of one per species. Visits Bird Buddy didn't name used to share a single card
+per feeder, "A visitor", which showed one picture at a time from the newest three. On an
+account where Bird Buddy names no birds, that was the only card. Now each picture takes its
+turn, with the bird's name when there is one and "At the feeder" when there isn't. Opening the
+hub page's **Birds** tab goes through all of them, one every 8 seconds. The older pictures
+appear once the hub next reads the feeder, within about half an hour of deploying. If you read
+the stream yourself, `data.bird.name` is now `null` without a name.
+
 ## v2.36.3: tabs fill in
 
 **The hub page's active tab now fills in as its turn runs out**, like the pills on the
