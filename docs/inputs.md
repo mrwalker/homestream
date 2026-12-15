@@ -208,10 +208,11 @@ account still has API access before relying on it.
 
 ## bird-buddy
 
-Shows the birds at a Bird Buddy feeder: a card for each species that visited this week,
-over its newest photo, saying when it last came, how often it came this week, and whether
-it's new to the feeder. Postcards Bird Buddy couldn't name get one card per feeder, "A
-visitor", after the named birds.
+Shows the pictures from a Bird Buddy feeder this week: a card for each, newest first, saying
+when it was taken. When Bird Buddy named the bird, the card has its name, how often it came
+this week, and whether it's new to the feeder. Without a name (its free plan may give none),
+the card just says "At the feeder". The hub keeps the newest 40 pictures of each species, and
+the newest 40 unnamed ones at each feeder.
 
 - **Set up:** set two Worker secrets in your hub repo, the account's email and password:
 
