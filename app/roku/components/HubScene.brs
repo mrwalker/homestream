@@ -200,20 +200,33 @@ sub pruneImages()
     end for
     for each id in m.images.Keys()
         if keep[id] = invalid or keep[id] <> m.imageUrls[id] then
-            if not isOnScreen(m.images[id]) then DeleteFile(m.images[id])
             m.images.Delete(id)
             m.imageUrls.Delete(id)
         end if
     end for
+    sweepFiles()
 end sub
 
-' Whether a downloaded file is what a poster is showing now (it's deleted when replaced).
-function isOnScreen(path as string) as boolean
-    for each id in ["petPhoto", "glanceImage", "glanceArt", "tripHero", "photoAPic", "photoBPic"]
-        if m.top.findNode(id).uri = path then return true
+' Deletes every downloaded file nothing uses: not a card's image, not in a poster, not
+' being downloaded now. It looks at what's in tmp:/ rather than at what we think we left
+' there, because a screensaver runs for days: a file missed each pass fills tmp:/, and
+' then no picture downloads until the screensaver restarts.
+sub sweepFiles()
+    used = {}
+    for each id in m.images
+        used[m.images[id]] = true
     end for
-    return false
-end function
+    for each id in ["petPhoto", "glanceImage", "glanceArt", "tripHero", "photoAPic", "photoBPic"]
+        used[m.top.findNode(id).uri] = true
+    end for
+    for each id in m.downloads
+        used[m.downloads[id].config.path] = true
+    end for
+    for each name in ListDir("tmp:/")
+        path = "tmp:/" + name
+        if Left(name, 5) = "card-" and used[path] = invalid then DeleteFile(path)
+    end for
+end sub
 
 sub showError(text as string)
     m.stream = invalid
@@ -370,6 +383,7 @@ sub onDownloaded(event as object)
         m.imageUrls[id] = result.url
     else
         m.failed[id] = true
+        sweepFiles()   ' a full tmp:/ is one reason to fail: make room for the next one
     end if
     if id <> m.pendingId then return
     ' The rotation was waiting on this one: try the same card again.
