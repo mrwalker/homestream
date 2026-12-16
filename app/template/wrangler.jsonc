@@ -26,6 +26,8 @@
     // Trip app check-ins and packing lists: wrangler kv namespace create TRIP_KV
     { "binding": "TRIP_KV", "id": "<id>" }
   ]
+  // Optional: draws the bird feeder's collages. See docs/inputs.md#bird-buddy.
+  // , "images": { "binding": "IMAGES" }
   // Optional: household records (the pets' care). See docs/getting-started.md.
   //   wrangler d1 create my-family-hub
   // , "d1_databases": [

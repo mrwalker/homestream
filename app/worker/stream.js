@@ -31,7 +31,7 @@ import { loadTrips, tripAlbumLink } from "./trip-records.js";
 import { ensureSchema } from "./db/migrations.js";
 import { loadChoresToday } from "./chores.js";
 import { ymd, addDays, json } from "./util.js";
-import { birdBuddyConfigured, birdPhoto, keptBirds, refreshBirds } from "./birds.js";
+import { birdBuddyConfigured, birdCollage, birdPhoto, keptBirds, refreshBirds } from "./birds.js";
 
 export const DEFAULT_MAX = 3;
 export const DEFAULT_DWELL = 15;
@@ -248,7 +248,8 @@ async function streamImage(env, hub, cardId, origin, version = null) {
     return photo ? photoResponse(env, photo.id) : json({ error: `No photo of "${id}"` }, 404);
   }
   if (component === "photos" && id) return photoById(hub, id, env);
-  // birds:<species>?v=<photo id> — a photo from the Bird Buddy feeder.
+  // birds:<id>?v=<photo id> — a photo from the Bird Buddy feeder; ids joined with "." are a collage.
+  if (component === "birds" && version?.includes(".")) return birdCollage(env, version);
   if (component === "birds" && version) return birdPhoto(env, version);
   // escape-rooms:<room id> — the room's picture, from its site.
   if (component === "escape-rooms" && id) return roomImage(env, id);
