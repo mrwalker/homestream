@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { birdsFromFeed, visitOf, photoOf, placeFor, refreshBirds, warmBirds, birdPhoto, birdsHealth, linkExpires, sniffImage, REFRESH_MS } from "../app/worker/birds.js";
+import { birdsFromFeed, visitOf, photoOf, placeFor, refreshBirds, warmBirds, birdPhoto, birdsHealth, linkExpires, sniffImage, spread, REFRESH_MS } from "../app/worker/birds.js";
 import { cards, seenLabel } from "../app/worker/components/birds.js";
 import { memoryKV, ctxWith, HUB } from "./helpers.js";
 
@@ -122,6 +122,15 @@ test("a busy feeder keeps its pictures, not just the newest few", () => {
   const feed = Array.from({ length: 12 }, (_, i) => ({ __typename: "FeedItemNewPostcard", id: `u${i}`, feeder: CABIN,
     createdAt: new Date(NOW - i * 3_600_000).toISOString(), medias: [img(`p${i}`, new Date(NOW - i * 3_600_000).toISOString())] }));
   assert.deepEqual(birdsFromFeed(feed, NOW - 7 * 86_400_000)[0].photos.map(p => p.id), feed.map(f => f.medias[0].id));
+});
+
+test("a visit of many shots keeps five, spread across it, so it can't crowd out the others", () => {
+  const visit = (id, start, n) => ({ __typename: "FeedItemNewPostcard", id, feeder: CABIN, createdAt: new Date(start).toISOString(),
+    medias: Array.from({ length: n }, (_, i) => img(`${id}-${i}`, new Date(start + i * 1000).toISOString())) });
+  const [b] = birdsFromFeed([visit("b", NOW - 3_600_000, 11), visit("a", NOW - 86_400_000, 2)], NOW - 7 * 86_400_000);
+  assert.equal(b.visits, 2);
+  assert.deepEqual(b.photos.map(p => p.id), ["b-10", "b-7", "b-5", "b-2", "b-0", "a-1", "a-0"]);
+  assert.deepEqual(spread([]), []);
 });
 
 test("a sighting without a postcard still counts", () => {

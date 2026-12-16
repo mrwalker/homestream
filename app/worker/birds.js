@@ -33,7 +33,8 @@ export const RECENT_DAYS = 7;              // a species seen in the last week ha
 const MAX_SPECIES = 16;                    // the most species (at a feeder) kept
 const PAGE_SIZE = 50;                      // feed items per request (Bird Buddy allows up to 100)
 const MAX_PAGES = 6;                       // a busy week is a few hundred postcards
-const PHOTOS_PER_SPECIES = 40;             // the newest kept for each entry: every one has a card
+const PHOTOS_PER_VISIT = 5;                // a visit can be a dozen near-identical shots: keep a few, spread across it
+const PHOTOS_PER_SPECIES = 100;            // the newest kept for each entry: every one has a card
 const PHOTO_CACHE_SECONDS = 7 * 86_400;
 const MAX_PHOTO_BYTES = 8_000_000;
 const TIMEOUT_MS = 15_000;
@@ -199,6 +200,13 @@ function postcardVisit(node, feeder, species, photos) {
 
 const slug = name => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "bird";
 
+/** Up to `max` of a visit's photos, newest first, evenly spread from its last to its first. */
+export function spread(photos, max = PHOTOS_PER_VISIT) {
+  const list = [...photos].sort((x, y) => (Date.parse(y.at) || 0) - (Date.parse(x.at) || 0));
+  if (list.length <= max) return list;
+  return Array.from({ length: max }, (_, i) => list[Math.round(i * (list.length - 1) / (max - 1))]);
+}
+
 /**
  * Feed items since `since` (ms) → one entry per species at each feeder, latest visit first:
  *   [{ id, name, feeder: { id, name } | null, visits, lastVisit, newSpecies, photos: [{ id, at, url }] }]
@@ -218,7 +226,7 @@ export function birdsFromFeed(nodes, since, { photosPer = PHOTOS_PER_SPECIES } =
       b[v.postcard ? "postcards" : "sightings"]++;
       if (Date.parse(v.at) > Date.parse(b.lastVisit)) b.lastVisit = v.at;
       b.newSpecies ||= sp.isNew;
-      for (const p of v.photos) if (!b.photos.has(p.id)) b.photos.set(p.id, { ...p, at: p.at ?? v.at });
+      for (const p of spread(v.photos)) if (!b.photos.has(p.id)) b.photos.set(p.id, { ...p, at: p.at ?? v.at });
       by.set(id, b);
     }
   }

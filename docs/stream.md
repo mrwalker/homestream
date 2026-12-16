@@ -29,7 +29,7 @@ GET /api/stream?view=family
 | `movies` | 1 per movie you want to watch | Title, release date, format, who's going | The hub's movies |
 | `games` | 1 per game being played on the hub, and 1 per card a game published | Whose move it is over the board; an event, a goal, a highlight ([games.md](games.md)) | Games on the hub, `family-hub games publish` |
 | `workouts` | 1 | Recent activities for each person | Strava |
-| `birds` | 1 per picture at the feeders this week, newest first (6 a pass, taking turns) | The picture, the bird's name when Bird Buddy gave one (else "At the feeder"), when it was taken, and which house's feeder (with more than one) | Bird Buddy |
+| `birds` | 1 per picture at the feeders this week, up to 5 a visit, newest first (6 a pass, taking turns) | The picture, the bird's name when Bird Buddy gave one (else "At the feeder"), when it was taken, and which house's feeder (with more than one) | Bird Buddy |
 
 A component whose inputs aren't set up, or that has nothing to show right now, adds no cards.
 A family with no trips has no trip cards, and nothing needs configuring to make that so.
