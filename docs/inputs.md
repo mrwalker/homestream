@@ -216,7 +216,7 @@ keeps up to 5 from each, spread across the visit. It keeps the newest 100 pictur
 species, and the newest 100 unnamed ones, at each feeder.
 
 - **Collages.** Give the Worker an [Images binding](https://developers.cloudflare.com/images/transform-images/bindings/)
-  and the feeder has one card instead: four pictures side by side, taken from across the week,
+  and the feeder has one card instead: a 2×2 grid of pictures taken from across the week,
   with the next four every 10 minutes. With several feeders there's a card for each. Add this to
   `wrangler.jsonc`:
 

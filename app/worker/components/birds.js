@@ -24,7 +24,7 @@
  */
 
 import { ymd, addDays, dateLabel, timeLabel } from "../util.js";
-import { placeFor, canCollage, COLLAGE_PHOTOS } from "../birds.js";
+import { placeFor, canCollage, COLLAGE_PHOTOS, COLLAGE_LAYOUT } from "../birds.js";
 
 export const id = "birds";
 
@@ -70,10 +70,14 @@ function shotsOf(birds) {
   return [...by.values()].sort((x, y) => (Date.parse(y.at) || 0) - (Date.parse(x.at) || 0));
 }
 
-/** Page `turn` of the shots: every nth, so a collage spans the week rather than one visit. */
+/**
+ * Page `turn` of the shots: every nth, so a collage spans the week rather than one visit. A
+ * short page is filled from the newest, so a collage is a full grid whenever there are enough.
+ */
 export function pageOf(shots, turn, size = COLLAGE_PHOTOS) {
   const pages = Math.ceil(shots.length / size) || 1;
-  return shots.filter((_, i) => i % pages === turn % pages);
+  const page = shots.filter((_, i) => i % pages === turn % pages);
+  return [...page, ...shots.filter(s => !page.includes(s)).slice(0, size - page.length)];
 }
 
 /** One card per feeder: a collage of this turn's pictures. */
@@ -87,7 +91,7 @@ function collages(shots, list, ctx, places) {
   return [...by].map(([key, { feeder, shots: all }]) => {
     const shown = pageOf(all, ctx.turn);
     const cardId = `birds:${key.slice(0, 8)}`;
-    const url = `${ctx.image(cardId)}?v=${encodeURIComponent(shown.map(s => s.photo.id).join("."))}`;
+    const url = `${ctx.image(cardId)}?v=${encodeURIComponent(shown.map(s => s.photo.id).join("."))}&layout=${COLLAGE_LAYOUT}`;
     const entries = [...new Set(shown.flatMap(s => s.birds))].filter(b => b.name);
     const name = [...new Set(entries.map(b => b.name))].join(", ") || null;
     const newSpecies = entries.some(b => b.newSpecies === true);

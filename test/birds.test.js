@@ -331,7 +331,7 @@ test("a list kept before v2.30 has no feeders: no false alarm, and the next cron
 /** An Images binding that records what it's asked to draw. */
 function fakeImages({ fail = false } = {}) {
   const drawn = [];
-  const handle = { transform: () => handle, draw: (_, at) => { drawn.push(at.left); return handle; },
+  const handle = { transform: () => handle, draw: (_, at) => { drawn.push([at.left, at.top]); return handle; },
     output: async () => { if (fail) throw new Error("9422"); return { response: () => new Response("collage", { headers: { "Content-Type": "image/jpeg" } }) }; } };
   return { input: () => handle, drawn };
 }
@@ -351,22 +351,26 @@ test("with an Images binding, a card per feeder: a collage of four pictures from
   const cabin = got["birds:bbbbbbbb"], yard = got["birds:aaaaaaaa"];
   assert.equal(cabin.glance.headline, "At the feeder");
   assert.equal(cabin.glance.detail, "Cabin Bird Buddy · Last visit today, 11:00 AM · 6 visits this week");
-  assert.ok(cabin.glance.image.endsWith("?v=c0.c3.c6.c9"), cabin.glance.image);
+  assert.ok(cabin.glance.image.endsWith("?v=c0.c3.c6.c9&layout=grid"), cabin.glance.image);
   assert.equal(yard.glance.headline, "Blue Jay");
-  assert.ok(yard.glance.image.endsWith("?v=j0.j1"));
+  assert.ok(yard.glance.image.endsWith("?v=j0.j1&layout=grid"));
   const all = Array.from({ length: 10 }, (_, i) => i);
-  assert.deepEqual([0, 1, 2].flatMap(t => pageOf(all, t)).sort(), all, "every picture gets its turn");
+  assert.deepEqual([...new Set([0, 1, 2].flatMap(t => pageOf(all, t)))].sort(), all, "every picture gets its turn");
+  assert.deepEqual(pageOf(all, 1), [1, 4, 7, 0], "a short page is filled, so the grid is whole");
 });
 
-test("a collage is drawn side by side, and falls back to one photo", async () => {
-  const photos = ["p1", "p2", "p3"].map(id => photoOf(img(id, "2027-06-21T15:00:00.000Z")));
+test("a collage is a 2×2 grid, or a row of fewer, and falls back to one photo", async () => {
+  const photos = ["p1", "p2", "p3", "p4"].map(id => photoOf(img(id, "2027-06-21T15:00:00.000Z")));
   const kv = () => memoryKV({ "birds:list": { fetchedAt: NOW, feeders: [], birds: [{ id: "v", name: null, unnamed: true, photos }] } });
   const bb = fakeBirdBuddy();
   const opts = { now: NOW, fetchImpl: bb.fetchImpl };
   const IMAGES = fakeImages();
   const res = await birdCollage({ ...envWith(kv()), IMAGES }, "p1.p2.p3", opts);
   assert.equal(await res.text(), "collage");
-  assert.deepEqual(IMAGES.drawn, [0, 488, 976]);
+  assert.deepEqual(IMAGES.drawn, [[0, 0], [648, 0], [1296, 0]]);
+  IMAGES.drawn.length = 0;
+  await birdCollage({ ...envWith(kv()), IMAGES }, "p1.p2.p3.p4", opts);
+  assert.deepEqual(IMAGES.drawn, [[0, 0], [648, 0], [0, 648], [648, 648]]);
   for (const env of [envWith(kv()), { ...envWith(kv()), IMAGES: fakeImages({ fail: true }) }]) {
     const one = await birdCollage(env, "p1.p2.p3", opts);
     assert.equal(one.status, 200);

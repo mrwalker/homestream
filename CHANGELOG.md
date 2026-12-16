@@ -5,6 +5,12 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.37.1: bird collages are a grid
+
+**A bird feeder's collage is now a 2×2 grid of square pictures** instead of a row of four, so
+each bird is bigger. Each picture loses its top quarter, which is mostly the feeder's roof. A
+feeder with fewer than four pictures this week still shows them in a row.
+
 ## v2.37.0: bird collages
 
 **Each bird feeder can now have one card, a collage of four pictures from across the week**,
