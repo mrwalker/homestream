@@ -410,7 +410,9 @@ export async function birdPhoto(env, photoId, { now = Date.now(), fetchImpl = fe
 // ─── Collages ────────────────────────────────────────────────────────────────
 
 export const COLLAGE_PHOTOS = 4;
-const TILE = { width: 480, height: 640 };  // Bird Buddy's photos are 3:4, so a row of them is drawn whole
+// Bird Buddy's photos are 3:4 with the bird on a perch at the bottom, so a square cut from the
+// bottom loses only the feeder's roof.
+const TILE = { width: 640, height: 640, fit: "cover", gravity: "bottom" };
 const GAP = 8;
 // A 16×16 square of the hub's background color: stretched, it's what the photos are drawn on.
 const CANVAS = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPg4OQhCTGMahjVMHw1AABppB0BNX6h9gAAAABJRU5ErkJggg==";
@@ -419,24 +421,29 @@ const canvas = () => new Response(Uint8Array.from(atob(CANVAS), c => c.charCodeA
 /** True when the Worker can draw collages: an Images binding named IMAGES in wrangler.jsonc. */
 export const canCollage = env => typeof env?.IMAGES?.input === "function";
 
-/** Photos (byte streams) side by side as one JPEG Response, drawn by Cloudflare Images. */
+/**
+ * Photos (byte streams) as one JPEG Response, drawn by Cloudflare Images: four in a 2×2 grid,
+ * fewer in a row. Changing how it looks? Change COLLAGE_LAYOUT too, so no cache keeps the old one.
+ */
+export const COLLAGE_LAYOUT = "grid";
 export async function composeCollage(images, photos) {
-  const width = photos.length * TILE.width + (photos.length - 1) * GAP;
-  let out = images.input(canvas()).transform({ width, height: TILE.height, fit: "cover" });
+  const across = photos.length === 4 ? 2 : photos.length;
+  const size = (n, tile) => n * tile + (n - 1) * GAP;
+  let out = images.input(canvas()).transform({ width: size(across, TILE.width), height: size(Math.ceil(photos.length / across), TILE.height), fit: "cover" });
   photos.forEach((photo, i) => {
-    out = out.draw(images.input(photo).transform({ ...TILE, fit: "cover" }), { top: 0, left: i * (TILE.width + GAP) });
+    out = out.draw(images.input(photo).transform(TILE), { top: Math.floor(i / across) * (TILE.height + GAP), left: (i % across) * (TILE.width + GAP) });
   });
   return (await out.output({ format: "image/jpeg", quality: 82 })).response();
 }
 
 /**
- * A row of photos (their ids, joined with ".") as one picture, cached at the edge for a
+ * A collage of photos (their ids, joined with ".") as one picture, cached at the edge for a
  * week. A photo that can't be read is left out; if Images fails, the first photo stands in.
  */
 export async function birdCollage(env, key, opts = {}) {
   const ids = String(key).split(".").slice(0, COLLAGE_PHOTOS);
   const cache = typeof caches !== "undefined" ? caches.default : null;
-  const cacheKey = new Request(`https://family-hub.internal/bird-collage/${encodeURIComponent(ids.join("."))}`);
+  const cacheKey = new Request(`https://family-hub.internal/bird-collage/${COLLAGE_LAYOUT}/${encodeURIComponent(ids.join("."))}`);
   const hit = cache && (await cache.match(cacheKey));
   if (hit) return hit;
   // One at a time: an expired link reads the whole list again, which then has every photo's new link.
