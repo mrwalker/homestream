@@ -5,6 +5,15 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.37.2: the Roku keeps its pictures
+
+**A Roku screensaver that ran for a day or more could stop showing pictures**: pets, houses,
+trips and album photos came up as text alone, or not at all. It left a downloaded file behind
+each time the picture on a card changed, until its temporary storage was full. It now deletes
+every file it isn't using each time it refreshes.
+
+The fix is in the Roku app, so reinstall it: `app/roku/build.sh --screensaver --install`.
+
 ## v2.37.1: bird collages are a grid
 
 **A bird feeder's collage is now a 2×2 grid of square pictures** instead of a row of four, so
