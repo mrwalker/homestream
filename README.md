@@ -42,7 +42,7 @@ Every output shows the same thing: a rotating stream of **cards**. Each card com
 | `movies` | What you want to watch next | Picked monthly by your assistant, kept on the hub |
 | `games` | Whose move it is in a game you're playing on the hub, and what your other games are up to | Games on the hub, `family-hub games publish` |
 | `workouts` | Recent activities | Strava |
-| `birds` | Each picture from the bird feeder this week, with the bird's name when there is one | Bird Buddy |
+| `birds` | This week's pictures from each bird feeder, as a collage or one by one, with the birds' names when there are any | Bird Buddy |
 
 You choose which components are in the stream, in what order, and how long each card stays
 up. Any output can override that for itself. A component with nothing to show is skipped.

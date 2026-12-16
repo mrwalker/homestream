@@ -11,7 +11,7 @@
  * community pybirdbuddy library does, so it may need updating if Bird Buddy changes it.
  *
  * Kept in HUB_DATA (KV):
- *   birds:list   { fetchedAt, feeders: [{ id, name }],
+ *   birds:list   { fetchedAt, feeders: [{ id, name, visits }],   visits: its postcards this week
  *                  birds: [{ id, name, feeder, visits, lastVisit, newSpecies, unnamed?, photos: [{ id, at, url }] }] }
  *                one per species at each feeder this week; visits counts this week's postcards.
  *                Postcards Bird Buddy couldn't name are one entry per feeder, with
@@ -170,7 +170,12 @@ const speciesName = sp => (sp && typeof sp.name === "string" && sp.name.trim()) 
  */
 export function visitOf(node) {
   if (!node?.createdAt) return null;
-  const photos = (list => list.map(photoOf).filter(Boolean));
+  // A video's still is often the same frame as one of the visit's photos: it's only wanted
+  // when there are few of those.
+  const photos = list => {
+    const stills = list.filter(m => m?.__typename !== "MediaVideo");
+    return (stills.length >= PHOTOS_PER_VISIT ? stills : list).map(photoOf).filter(Boolean);
+  };
   const feeder = feederOf(node.feeder);
   switch (node.__typename) {
     case "FeedItemNewPostcard": {
@@ -259,7 +264,9 @@ export async function refreshBirds(env, { now = Date.now(), fetchImpl = fetch } 
     if (!feed?.pageInfo?.hasNextPage || !feed.pageInfo.endCursor || !(oldest >= since)) break;
     after = feed.pageInfo.endCursor;
   }
-  const list = { fetchedAt: now, feeders, birds: birdsFromFeed(nodes, since) };
+  const visits = {};
+  for (const v of nodes.map(visitOf)) if (v?.postcard && v.feeder && Date.parse(v.at) >= since) visits[v.feeder.id] = (visits[v.feeder.id] ?? 0) + 1;
+  const list = { fetchedAt: now, feeders: feeders.map(f => ({ ...f, visits: visits[f.id] ?? 0 })), birds: birdsFromFeed(nodes, since) };
   await env.HUB_DATA?.put(LIST_KEY, JSON.stringify(list));
   return list;
 }
@@ -398,4 +405,58 @@ export async function birdPhoto(env, photoId, { now = Date.now(), fetchImpl = fe
   const out = new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": `private, max-age=${PHOTO_CACHE_SECONDS}` } });
   if (cache) await cache.put(key, new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": `max-age=${PHOTO_CACHE_SECONDS}` } }));
   return out;
+}
+
+// ─── Collages ────────────────────────────────────────────────────────────────
+
+export const COLLAGE_PHOTOS = 4;
+const TILE = { width: 480, height: 640 };  // Bird Buddy's photos are 3:4, so a row of them is drawn whole
+const GAP = 8;
+// A 16×16 square of the hub's background color: stretched, it's what the photos are drawn on.
+const CANVAS = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPg4OQhCTGMahjVMHw1AABppB0BNX6h9gAAAABJRU5ErkJggg==";
+const canvas = () => new Response(Uint8Array.from(atob(CANVAS), c => c.charCodeAt(0))).body;
+
+/** True when the Worker can draw collages: an Images binding named IMAGES in wrangler.jsonc. */
+export const canCollage = env => typeof env?.IMAGES?.input === "function";
+
+/** Photos (byte streams) side by side as one JPEG Response, drawn by Cloudflare Images. */
+export async function composeCollage(images, photos) {
+  const width = photos.length * TILE.width + (photos.length - 1) * GAP;
+  let out = images.input(canvas()).transform({ width, height: TILE.height, fit: "cover" });
+  photos.forEach((photo, i) => {
+    out = out.draw(images.input(photo).transform({ ...TILE, fit: "cover" }), { top: 0, left: i * (TILE.width + GAP) });
+  });
+  return (await out.output({ format: "image/jpeg", quality: 82 })).response();
+}
+
+/**
+ * A row of photos (their ids, joined with ".") as one picture, cached at the edge for a
+ * week. A photo that can't be read is left out; if Images fails, the first photo stands in.
+ */
+export async function birdCollage(env, key, opts = {}) {
+  const ids = String(key).split(".").slice(0, COLLAGE_PHOTOS);
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(`https://family-hub.internal/bird-collage/${encodeURIComponent(ids.join("."))}`);
+  const hit = cache && (await cache.match(cacheKey));
+  if (hit) return hit;
+  // One at a time: an expired link reads the whole list again, which then has every photo's new link.
+  const found = [];
+  for (const id of ids) {
+    const res = await birdPhoto(env, id, opts);
+    if (res.ok) found.push(res);
+  }
+  if (!found.length) return birdPhoto(env, ids[0], opts);
+  if (found.length === 1 || !canCollage(env)) return found[0];
+  const spare = found[0].clone();
+  try {
+    const bytes = await (await composeCollage(env.IMAGES, found.map(r => r.body))).arrayBuffer();
+    const answer = scope => new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": `${scope}max-age=${PHOTO_CACHE_SECONDS}` } });
+    // With a photo missing, don't keep it: the next request may have them all.
+    if (found.length < ids.length) return new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
+    if (cache) await cache.put(cacheKey, answer(""));
+    return answer("private, ");
+  } catch (err) {
+    console.log(`Birds: collage failed: ${err.message}`);
+    return new Response(spare.body, { headers: { "Content-Type": spare.headers.get("Content-Type"), "Cache-Control": "no-store" } });
+  }
 }

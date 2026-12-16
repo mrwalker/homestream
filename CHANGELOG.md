@@ -5,6 +5,23 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.37.0: bird collages
+
+**Each bird feeder can now have one card, a collage of four pictures from across the week**,
+with the next four every 10 minutes. Every screen draws it, with no app to update. The
+Worker composes it with Cloudflare Images, so it needs a new binding in `wrangler.jsonc`:
+
+```jsonc
+"images": { "binding": "IMAGES" }
+```
+
+Without the binding, each picture keeps its own card.
+
+A video's still is now left out when its visit has five or more photos, since it's often the
+same frame as one of them.
+
+[docs/inputs.md](docs/inputs.md#bird-buddy) has the details.
+
 ## v2.36.5: up to five pictures a visit
 
 **The hub keeps up to 5 pictures from each visit to the bird feeder**, spread evenly from its

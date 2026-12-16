@@ -215,6 +215,18 @@ the card just says "At the feeder". A visit can be a dozen near-identical shots,
 keeps up to 5 from each, spread across the visit. It keeps the newest 100 pictures of each
 species, and the newest 100 unnamed ones, at each feeder.
 
+- **Collages.** Give the Worker an [Images binding](https://developers.cloudflare.com/images/transform-images/bindings/)
+  and the feeder has one card instead: four pictures side by side, taken from across the week,
+  with the next four every 10 minutes. With several feeders there's a card for each. Add this to
+  `wrangler.jsonc`:
+
+  ```jsonc
+  "images": { "binding": "IMAGES" }
+  ```
+
+  Cloudflare includes 5,000 image transformations a month on its free and paid plans; the hub
+  uses about one for each picture. If it can't draw a collage, the card shows the first of its
+  pictures.
 - **Set up:** set two Worker secrets in your hub repo, the account's email and password:
 
   ```sh
