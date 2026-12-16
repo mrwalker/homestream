@@ -5,6 +5,13 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.36.5: up to five pictures a visit
+
+**The hub keeps up to 5 pictures from each visit to the bird feeder**, spread evenly from its
+first shot to its last. A visit can be a dozen near-identical shots, and in v2.36.4 a few busy
+minutes could fill all 40 places and push out the rest of the week. The limit for each
+species, and for unnamed birds, at each feeder is now 100 pictures, up from 40.
+
 ## v2.36.4: every picture from the feeder
 
 **The `birds` component now has a card for each picture from the feeder this week**, newest
