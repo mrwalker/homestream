@@ -5,6 +5,15 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.38.0: Google TV
+
+**The hub now runs on Google TV and Android TV, as an app and as the TV's screensaver**
+(`app/androidtv/`). It's the Samsung TV app's page in a WebView, so it draws every card the
+way the Samsung app does, with three photos between cards by default. It's a new screen,
+`android-tv`, so `outputs.android-tv.stream` in `family.yaml` can shape its stream. It's
+installed over `adb` with USB debugging on: `app/androidtv/build.sh --screensaver <IP>`. See
+[its README](app/androidtv/README.md).
+
 ## v2.37.2: the Roku keeps its pictures
 
 **A Roku screensaver that ran for a day or more could stop showing pictures**: pets, houses,
