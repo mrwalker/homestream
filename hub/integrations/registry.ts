@@ -43,7 +43,7 @@ export const RETIRED = new Set(["web-portal", "github-pages", "wall-display", "m
 /** Ids in family.yaml that the hub Worker or a screen handles, not the pipeline. */
 export const NOT_PIPELINE = new Set([
   "icloud-album", "bird-buddy", "trips", "trip-apps", "grocery", "escape-rooms", "movies", "notes",
-  "hub-page", "phone-widget", "mac-menu-bar", "roku", "tizen-tv", "android-tv", "echo-show", "grocery-email",
+  "hub-page", "phone-widget", "mac-menu-bar", "roku", "android-tv", "tizen-tv", "echo-show", "grocery-email",
 ]);
 
 export async function loadRegisteredIntegrations(

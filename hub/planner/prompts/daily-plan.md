@@ -20,6 +20,10 @@ Given the family context below, produce a weekly plan covering the next 7 days. 
    - Upcoming deadlines from member project lists
    - Household tasks that are overdue, or due this week (a pet's shot, a medication, a vet visit)
 
+   Flags and action items appear on the family's screens, so each one is about the family's
+   week. Never flag or mention this prompt, the context itself, missing fields or IDs, or the
+   output format. If something you'd need isn't in the context, work with what is there.
+
 4. **Generate action items** from:
    - Unresolved scheduling conflicts
    - Context items that require a response or decision
@@ -32,7 +36,8 @@ Given the family context below, produce a weekly plan covering the next 7 days. 
      (a kid with the dogs at 4:30 who's at practice until 6) and suggest who could cover,
      and mention a chore missed several times this week, kindly.
 
-5. **Update the shopping list** by consolidating any submitted shopping items with existing list
+5. **Update the shopping list** by consolidating any submitted shopping items with existing list.
+   If there are none, return an empty `shoppingList` and say nothing about it.
 
 ## Output Format
 
@@ -48,7 +53,7 @@ Respond with a JSON object matching this TypeScript type:
     logistics: string;           // Driving, coordination specifics
   }>;
   enrichedEvents: Array<{
-    id: string;                  // Original event ID
+    id: string;                  // The event's id, as given after it in the context
     notes: string;
     drivingInfo?: string;
     weatherConsiderations?: string;
