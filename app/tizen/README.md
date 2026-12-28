@@ -128,5 +128,7 @@ gitignored.
 ## Developing
 
 `src/` is the app: `config.xml` (the Tizen manifest), `index.html`, `app.js`, `app.css`.
+The Google TV app ([`app/androidtv/`](../androidtv/README.md)) packages the same page, so
+a change here reaches both.
 `build.sh` stages it with a generated `config.js` (the hub URL, view and token). The layout
 is fixed at 1920×1080.

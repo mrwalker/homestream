@@ -1,7 +1,8 @@
 /*
  * Family Hub on a Samsung TV: rotates through the hub's stream (docs/stream.md).
  *
- * window.FAMILY_HUB (config.js, written by build.sh): { hubUrl, view, clientId, clientSecret }.
+ * window.FAMILY_HUB (config.js, written by build.sh): { hubUrl, view, clientId, clientSecret },
+ * and on Android TV (app/androidtv) also output and envFile.
  * Requests send the Cloudflare Access service token as headers. An <img> can't send
  * headers, so images are fetched and shown from blob: URLs.
  *
@@ -40,10 +41,10 @@
   }
 
   function fetchStream() {
-    var url = CFG.hubUrl.replace(/\/$/, "") + "/api/stream?output=tizen-tv&view=" + encodeURIComponent(state.view);
+    var url = CFG.hubUrl.replace(/\/$/, "") + "/api/stream?output=" + (CFG.output || "tizen-tv") + "&view=" + encodeURIComponent(state.view);
     return fetch(url, { headers: headers(), redirect: "manual" }).then(function (r) {
       if (r.type === "opaqueredirect" || r.status === 302 || r.status === 401 || r.status === 403) {
-        throw { fatal: true, message: "The hub didn't accept this TV's service token. Check tizen.env and rebuild." };
+        throw { fatal: true, message: "The hub didn't accept this TV's service token. Check " + (CFG.envFile || "tizen.env") + " and rebuild." };
       }
       if (r.status === 404) throw { fatal: true, message: "This hub has no /api/stream. Upgrade its Homestream to v0.9.0 or later." };
       return r.json().then(function (d) {
@@ -330,7 +331,7 @@
   // Keep the TV's own screen saver from covering the hub.
   try { webapis.appcommon.setScreenSaver(webapis.appcommon.AppCommonScreenSaverState.SCREEN_SAVER_OFF); } catch (e) { /* not on a TV */ }
 
-  if (!CFG.hubUrl) { showMessage("No hub is set up. Set HUB_URL in tizen.env and rebuild."); return; }
+  if (!CFG.hubUrl) { showMessage("No hub is set up. Set HUB_URL in " + (CFG.envFile || "tizen.env") + " and rebuild."); return; }
   showMessage("Loading…");
   refresh();
   // The clock on the today card and in the photo strip stays current between rotations.

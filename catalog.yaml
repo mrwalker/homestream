@@ -203,6 +203,12 @@ outputs:
     summary: An app that rotates the stream.
     docs: docs/outputs.md#tizen-tv
     status: core
+  - id: android-tv
+    name: Google TV
+    kind: screen
+    summary: An app and screensaver that rotate the stream.
+    docs: docs/outputs.md#android-tv
+    status: core
   - id: echo-show
     name: Echo Show
     kind: screen

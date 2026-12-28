@@ -11,6 +11,7 @@ of the plan to another service.
 | [`mac-menu-bar`](#mac-menu-bar) | Screen | The Mac menu bar | [`app/macos/`](../app/macos/README.md) |
 | [`roku`](#roku) | Screen | A TV: channel and screensaver | [`app/roku/`](../app/roku/README.md) |
 | [`tizen-tv`](#tizen-tv) | Screen | A Samsung TV: an app | [`app/tizen/`](../app/tizen/README.md) |
+| [`android-tv`](#android-tv) | Screen | A Google TV or Android TV: app and screensaver | [`app/androidtv/`](../app/androidtv/README.md) |
 | [`echo-show`](#echo-show) | Screen | An Alexa smart display: a private skill | [`app/alexa/`](../app/alexa/README.md) |
 | [`trip-apps`](#trip-apps) | App | Phones, offline | [trip-apps.md](trip-apps.md) |
 | [`grocery-app`](#grocery-app) | App | Phones, offline | Comes with the hub: [grocery-app.md](grocery-app.md) |
@@ -116,6 +117,14 @@ A Samsung TV app that rotates the stream the way the Roku does, with three photo
 cards by default. It's installed in the TV's developer mode with one command per TV. Tizen
 doesn't allow third-party screensavers, so it runs as an app.
 
+## android-tv
+
+A Google TV or Android TV app that doubles as a screensaver. It's the Samsung app's page in
+a WebView, so it draws every card the same way, with three photos between cards by default.
+It's installed over `adb` with USB debugging on, so it's private to your TVs and never goes
+through the Play Store. Google TV's settings list only Google's screensavers, so the install
+chooses this one directly.
+
 ## echo-show
 
 An Echo Show turns through the stream when someone says "Alexa, open family hub skill", with two
@@ -183,7 +192,7 @@ can send mail as you, which is another reason your hub repo is private.
 
 ## Giving a screen its key
 
-A widget, a Mac app, or a Roku can't sign in the way a browser does. (The Echo Show can't
+A widget, a Mac app, a Roku or a TV app can't sign in the way a browser does. (The Echo Show can't
 carry a token either; it has [its own setup](../app/alexa/README.md#3-let-alexa-reach-the-hub).) Each gets a Cloudflare
 Access **service token** that can read the stream and nothing else:
 
