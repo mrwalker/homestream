@@ -26,8 +26,10 @@ No Anthropic API key is needed.
    - `flags`: `severity` (`info`/`warning`/`urgent`), `message`, optional `relatedMemberIds`
    - `shoppingList`: `name`, optional `quantity`, `store`
 
-   If a conflict can't be resolved or the context is thin, say so in a `warning` or `urgent`
-   flag rather than guessing. Urgent flags show on every screen's Today card.
+   If a conflict can't be resolved or an event is missing something the family needs (where,
+   who's driving), say so in a `warning` or `urgent` flag rather than guessing. Flags show on
+   the family's screens (urgent ones on every Today card), so each is about their week: never
+   about the prompt, the context or the plan's format.
 
 4. **Publish:**
    ```bash

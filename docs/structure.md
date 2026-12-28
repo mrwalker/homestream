@@ -82,8 +82,8 @@ homestream/
 | `app/widgets/` | iPhone widgets (Scriptable) |
 | `app/macos/` | Mac menu bar app (SwiftUI) |
 | `app/roku/` | Roku channel and screensaver (BrightScript) |
-| `app/tizen/` | Samsung TV app (Tizen web app) |
 | `app/androidtv/` | Google TV / Android TV app and screensaver (the Tizen page in a WebView) |
+| `app/tizen/` | Samsung TV app (Tizen web app) |
 | `app/alexa/` | Echo Show: the Alexa skill's interaction model and setup (the Worker is its endpoint) |
 | `app/extras/` | Grocery email (Google Apps Script) |
 

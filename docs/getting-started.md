@@ -204,8 +204,8 @@ deploy-on-push and a daily schedule, committing is all you do.
 | iPhone widgets | [app/widgets/README.md](../app/widgets/README.md) |
 | Mac menu bar | [app/macos/README.md](../app/macos/README.md) |
 | Roku | [app/roku/README.md](../app/roku/README.md) |
-| Samsung TV | [app/tizen/README.md](../app/tizen/README.md) |
 | Google TV | [app/androidtv/README.md](../app/androidtv/README.md) |
+| Samsung TV | [app/tizen/README.md](../app/tizen/README.md) |
 
 Phones, Macs, and Rokus each need their own key first. See
 [Giving a screen its key](outputs.md#giving-a-screen-its-key).

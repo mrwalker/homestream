@@ -5,6 +5,16 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.38.1: the plan's flags are about the family
+
+**The week's plan could flag its own input instead of the family's week**: "This week's plan"
+on every screen read "The supplied calendar context contains event titles, people, and…". The
+planner was asked to key its notes on each event by the event's id, but the prompt never gave
+the ids. Each event in the prompt now carries its id, and the planner is told that flags and
+action items are for the family: never about the prompt, the context or the format, and
+nothing about an empty shopping list. A hub repo's `/daily-plan` command no longer asks for a
+flag when "the context is thin". Google TV is now listed after Roku.
+
 ## v2.38.0: Google TV
 
 **The hub now runs on Google TV and Android TV, as an app and as the TV's screensaver**

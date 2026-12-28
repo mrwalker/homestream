@@ -44,8 +44,8 @@ export const OUTPUT_DEFAULTS = {
   "phone-widget": {},
   "mac-menu-bar": {},
   roku: { photosBetween: 3, dwell: 10 },
-  "tizen-tv": { photosBetween: 3, dwell: 10 },   // Samsung TVs (app/tizen)
   "android-tv": { photosBetween: 3, dwell: 10 }, // Google TV and Android TV (app/androidtv)
+  "tizen-tv": { photosBetween: 3, dwell: 10 },   // Samsung TVs (app/tizen)
   "echo-show": { photosBetween: 2, dwell: 12 },   // Alexa smart displays (alexa.js)
 };
 

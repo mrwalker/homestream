@@ -82,7 +82,8 @@ export function renderContextForPrompt(ctx: PlanningContext): string {
     for (const e of ctx.events) {
       const member = ctx.members.find((m) => m.id === e.memberId);
       const memberLabel = member ? ` [${member.name}]` : "";
-      lines.push(`- **${e.title}**${memberLabel} — ${e.startAt}${e.location ? ` @ ${e.location}` : ""}`);
+      // The id lets the plan key enrichedEvents, conflicts and flags to the event.
+      lines.push(`- **${e.title}**${memberLabel} — ${e.startAt}${e.location ? ` @ ${e.location}` : ""} (id: ${e.id})`);
       if (e.description) lines.push(`  ${e.description}`);
     }
   }

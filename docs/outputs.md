@@ -10,8 +10,8 @@ of the plan to another service.
 | [`phone-widget`](#phone-widget) | Screen | iPhone home and lock screens | [`app/widgets/`](../app/widgets/README.md) |
 | [`mac-menu-bar`](#mac-menu-bar) | Screen | The Mac menu bar | [`app/macos/`](../app/macos/README.md) |
 | [`roku`](#roku) | Screen | A TV: channel and screensaver | [`app/roku/`](../app/roku/README.md) |
-| [`tizen-tv`](#tizen-tv) | Screen | A Samsung TV: an app | [`app/tizen/`](../app/tizen/README.md) |
 | [`android-tv`](#android-tv) | Screen | A Google TV or Android TV: app and screensaver | [`app/androidtv/`](../app/androidtv/README.md) |
+| [`tizen-tv`](#tizen-tv) | Screen | A Samsung TV: an app | [`app/tizen/`](../app/tizen/README.md) |
 | [`echo-show`](#echo-show) | Screen | An Alexa smart display: a private skill | [`app/alexa/`](../app/alexa/README.md) |
 | [`trip-apps`](#trip-apps) | App | Phones, offline | [trip-apps.md](trip-apps.md) |
 | [`grocery-app`](#grocery-app) | App | Phones, offline | Comes with the hub: [grocery-app.md](grocery-app.md) |
@@ -111,12 +111,6 @@ A Roku channel that doubles as a screensaver. As a screensaver it's the stream w
 photos. It drifts slowly so nothing burns in. It's sideloaded in developer mode, so it's
 private to your Roku and never goes through the Channel Store.
 
-## tizen-tv
-
-A Samsung TV app that rotates the stream the way the Roku does, with three photos between
-cards by default. It's installed in the TV's developer mode with one command per TV. Tizen
-doesn't allow third-party screensavers, so it runs as an app.
-
 ## android-tv
 
 A Google TV or Android TV app that doubles as a screensaver. It's the Samsung app's page in
@@ -124,6 +118,12 @@ a WebView, so it draws every card the same way, with three photos between cards 
 It's installed over `adb` with USB debugging on, so it's private to your TVs and never goes
 through the Play Store. Google TV's settings list only Google's screensavers, so the install
 chooses this one directly.
+
+## tizen-tv
+
+A Samsung TV app that rotates the stream the way the Roku does, with three photos between
+cards by default. It's installed in the TV's developer mode with one command per TV. Tizen
+doesn't allow third-party screensavers, so it runs as an app.
 
 ## echo-show
 
