@@ -485,7 +485,7 @@ test("a save that never arrived is reported, and logged", async () => {
     const res = await handleHousehold(new Request(`${BASE}/diag?path=%2Fpets&error=Load%20failed&name=TypeError`, { headers: { "User-Agent": "iPhone Safari" } }), {}, HUB, "/diag", NOW);
     assert.equal(res.status, 204);
   } finally { console.log = log; }
-  assert.deepEqual(JSON.parse(logged[0]), { household: "save-failed", path: "/pets", error: "Load failed", name: "TypeError", online: "", page: "", ua: "iPhone Safari" });
+  assert.deepEqual(JSON.parse(logged[0]), { household: "save-failed", path: "/pets", error: "Load failed", name: "TypeError", online: "", resent: "", page: "", ua: "iPhone Safari" });
 });
 
 // ─── Pet photos and portraits (v2.5) ──────────────────────────────────────────
