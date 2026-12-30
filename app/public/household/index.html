@@ -271,21 +271,60 @@ function setStatus(text, isError) {
   el.className = "status" + (isError ? " is-error" : "");
 }
 
-function request(path, body) {
+/**
+ * Saves that are safe to send twice: each writes a record by an id the page chose, so a
+ * second copy only writes it again. Not trips (a second copy would find the trip
+ * "changed since you opened it"), tasks (marking one done or booked also logs it),
+ * ticks, undo, imports or uploads.
+ */
+const RESENDABLE = /^\/(rooms|rooms\/[A-Za-z0-9_-]{6,40}\/image|pets|places|chores|chores\/(jobs|rotation|swap))$/;
+
+function request(path, body, resent) {
   const opts = { credentials: "same-origin" };
   if (body !== undefined) { opts.method = "POST"; opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(body); }
   return fetch(API + path, opts).then(r => r.json().catch(() => ({ error: `The hub answered ${r.status}` })).then(data => {
     if (!r.ok || data.error) throw new Error(data.error || `The hub answered ${r.status}`);
     return data;
   }), err => {
-    // The request never got an answer: the browser stopped it, or something on the
-    // way did. Tell the hub (reads get through), so it's in the logs.
+    // The request never got an answer. Most often a phone sent a save on a connection
+    // that had gone quiet while someone typed, and found it closed (Safari: "Load
+    // failed"). The browser retries reads on a new connection itself, never a save, so
+    // send a save that's safe to repeat once more.
+    if (body !== undefined && !resent && RESENDABLE.test(path)) {
+      return new Promise(done => setTimeout(done, 400)).then(() => request(path, body, true));
+    }
+    // Tell the hub (reads get through), so it's in the logs.
     const q = ["path=" + encodeURIComponent(path), "error=" + encodeURIComponent(err && err.message || ""),
                "name=" + encodeURIComponent(err && err.name || ""), "online=" + (navigator.onLine ? "1" : "0"),
-               "page=" + encodeURIComponent(location.pathname + location.hash)].join("&");
+               "resent=" + (resent ? "1" : "0"), "page=" + encodeURIComponent(location.pathname + location.hash)].join("&");
     try { fetch(API + "/diag?" + q, { credentials: "same-origin" }); } catch (e) {}
     const said = err && err.message ? ` (your browser said “${err.message}”)` : "";
-    throw new Error(`That didn't reach the hub${said}. Reload the page and try again.`);
+    throw new Error(`That didn't reach the hub${said}. Try again: what you typed is still here.`);
+  });
+}
+
+/**
+ * What's typed in the open form, so a failed save can redraw it as it was. Fields are
+ * found by id, or by class and value for a group of checkboxes (who played, which pets).
+ */
+let keepTyped = null;
+function typedKey(el) {
+  if (el.id) return "#" + el.id;
+  return el.type === "checkbox" && el.className ? "." + el.className + "=" + el.value : null;
+}
+function readTyped() {
+  const kept = {};
+  Array.prototype.forEach.call(document.querySelectorAll(".form input, .form select, .form textarea"), el => {
+    const key = typedKey(el);
+    if (key && el.type !== "file") kept[key] = el.type === "checkbox" || el.type === "radio" ? el.checked : el.value;
+  });
+  return kept;
+}
+function putTyped(kept) {
+  Array.prototype.forEach.call(document.querySelectorAll(".form input, .form select, .form textarea"), el => {
+    const key = typedKey(el);
+    if (!key || !(key in kept)) return;
+    if (el.type === "checkbox" || el.type === "radio") el.checked = kept[key]; else el.value = kept[key];
   });
 }
 
@@ -303,7 +342,12 @@ function send(path, body, doneText) {
   return request(path, body || {}).then(data => {
     state = data; busy = false; setStatus(doneText || "Saved");
     return true;
-  }).catch(e => { busy = false; setStatus(e.message, true); return false; });
+  }).catch(e => {
+    busy = false; setStatus(e.message, true);
+    // The caller redraws; the open form comes back with what was typed, not the old record.
+    if (form) keepTyped = { form: form, values: readTyped() };
+    return false;
+  });
 }
 
 function newId(prefix) {
@@ -416,6 +460,7 @@ function render() {
 
   main.innerHTML = area === "pets" ? petsView() : area === "house" ? houseView() : area === "chores" ? choresView() : area === "rooms" ? roomsView() : area === "trips" ? tripsView() : area === "assistant" ? assistantView() : listView(area);
   wirePhotoInputs();
+  if (keepTyped) { if (keepTyped.form === form) putTyped(keepTyped.values); keepTyped = null; }
   const first = main.querySelector(".form input:not([type=checkbox]), .form select");
   if (first && form && form.fresh) { first.focus(); form.fresh = false; }
 }

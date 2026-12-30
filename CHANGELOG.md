@@ -5,6 +5,19 @@ What each release added, newest first. A hub repo pins a tag; to upgrade, change
 that (a new binding in `wrangler.jsonc`, or a bump to each trip's `sw.js` so phones fetch
 the new trip-app engine). [docs/roadmap.md](docs/roadmap.md) has what's next.
 
+## v2.38.2: a failed household save keeps what you typed
+
+**A save on the household page could fail on a phone and wipe the form**: the page said
+"That didn't reach the hub (your browser said “Load failed”). Reload the page and try again."
+Safari on an iPhone can send a save on a connection that went quiet while someone typed, and
+find it closed. It retries reads on a new connection by itself, but never a save. The page now
+sends a save once more when that's safe (escape rooms and their pictures, pets, places,
+chores and their setup), since each writes a record by an id the page chose. Trips, tasks,
+ticks and undo aren't sent twice. When a save still doesn't arrive, the open form keeps what
+was typed (it used to redraw from the saved record, or blank), and the message says to try
+again instead of reloading. The hub's `save-failed` log line now says whether the save was
+already sent twice (`resent`).
+
 ## v2.38.1: the plan's flags are about the family
 
 **The week's plan could flag its own input instead of the family's week**: "This week's plan"

@@ -484,7 +484,7 @@ function handleDiag(request) {
   console.log(JSON.stringify({
     household: "save-failed",
     path: field("path"), error: field("error"), name: field("name"),
-    online: field("online"), page: field("page"),
+    online: field("online"), resent: field("resent"), page: field("page"),
     ua: (request.headers.get("User-Agent") || "").slice(0, 200),
   }));
   return new Response(null, { status: 204 });
